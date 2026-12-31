@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import com.pebblify.pinit.ui.motion.curved
 import com.pebblify.pinit.ui.motion.exactly
 import com.pebblify.pinit.ui.motion.MotionGroup
 import androidx.compose.ui.platform.LocalDensity
@@ -91,12 +92,12 @@ import kotlin.math.roundToInt
 // How the pill moves, on the tabs curve: the leading edge is the curve itself, the trailing edge
 // the same curve run longer, so the pill stretches toward the new tab and settles into it instead
 // of sliding over as a block.
-private val LeadSpring = exactly(MotionGroup.TABS, 0.0005f)
-private val TrailSpring = exactly(MotionGroup.TABS, 0.0005f, length = 1.5f)
+private val LeadSpring by curved(MotionGroup.TABS) { exactly(MotionGroup.TABS, 0.0005f) }
+private val TrailSpring by curved(MotionGroup.TABS) { exactly(MotionGroup.TABS, 0.0005f, length = 1.5f) }
 
 // A finger picking the pill up overshoots a touch; settling back down is softer.
-private val LiftSpring = exactly(MotionGroup.TAPS, 0.001f, length = 1.2f)
-private val SettleSpring = exactly(MotionGroup.TAPS, 0.001f, length = 1.6f)
+private val LiftSpring by curved(MotionGroup.TAPS) { exactly(MotionGroup.TAPS, 0.001f, length = 1.2f) }
+private val SettleSpring by curved(MotionGroup.TAPS) { exactly(MotionGroup.TAPS, 0.001f, length = 1.6f) }
 
 // After a plain tap the tab's own click picks the page; if nothing changes by then, the pill goes
 // back to the lit tab.
@@ -416,7 +417,7 @@ fun PebbleMotionFloatingNavBar(
 
 // Pebblify's own numbers: the indicator travels on a lightly damped spring, draws out along its
 // travel by 16% and takes half of that back out of its height while it is moving.
-private val PebblifySpring = exactly(MotionGroup.TABS, 0.0005f, length = 1.15f)
+private val PebblifySpring by curved(MotionGroup.TABS) { exactly(MotionGroup.TABS, 0.0005f, length = 1.15f) }
 private const val PEBBLIFY_STRETCH = 0.16f
 private const val PEBBLIFY_SQUASH = 0.5f
 private val PEBBLIFY_GAP = 6.dp

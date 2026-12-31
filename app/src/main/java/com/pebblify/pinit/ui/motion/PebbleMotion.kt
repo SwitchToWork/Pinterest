@@ -141,6 +141,11 @@ enum class MotionGroup(
         if (bounces) curve else curve.copy(bounce = 0f, y1 = curve.y1.coerceIn(0f, 1f), y2 = curve.y2.coerceIn(0f, 1f))
 }
 
+/** How fast the app's animations run: 1 is the curves' own speed, 2 twice as fast. */
+object AppMotion {
+    var speed: Float = 1f
+}
+
 /** The app's curves, one per kind of motion, read by every spec in the app. */
 object MotionCurves {
     private val states = MotionGroup.entries.map { mutableStateOf(it.default) }
@@ -231,15 +236,16 @@ fun <T> MotionGroup.tween(
 fun <T> curved(group: MotionGroup, build: () -> T): ReadOnlyProperty<Any?, T> = CurvedSpec(group, build)
 
 private class CurvedSpec<T>(private val group: MotionGroup, private val build: () -> T) : ReadOnlyProperty<Any?, T> {
-    private class Made<T>(val curve: MotionCurve, val spec: T)
+    private class Made<T>(val curve: MotionCurve, val speed: Float, val spec: T)
 
     @Volatile
     private var made: Made<T>? = null
 
     override fun getValue(thisRef: Any?, property: KProperty<*>): T {
         val curve = MotionCurves[group]
-        made?.takeIf { it.curve == curve }?.let { return it.spec }
-        return build().also { made = Made(curve, it) }
+        val speed = AppMotion.speed
+        made?.takeIf { it.curve == curve && it.speed == speed }?.let { return it.spec }
+        return build().also { made = Made(curve, speed, it) }
     }
 }
 
@@ -267,11 +273,17 @@ object PinitMotion {
 /** A group's curve just as it was set; [steady] keeps it from going past the end, [length] shortens or lengthens it. */
 fun <T> exactly(group: MotionGroup, threshold: T?, steady: Boolean = false, length: Float = 1f): FiniteAnimationSpec<T> {
     val curve = MotionCurves[group]
+    val speed = AppMotion.speed.coerceAtLeast(0.1f)
     if (!curve.isSpring) {
         return composeTween(
-            (curve.seconds * length * 1000f).roundToInt(),
+            (curve.seconds * length * 1000f / speed).roundToInt(),
             easing = if (steady) curve.steadyEasing else curve.easing,
         )
     }
-    return composeSpring(if (steady) 1f else curve.dampingRatio, curve.stiffness / (length * length), threshold)
+    // A spring runs faster by stiffness, which goes with the square of the speed.
+    return composeSpring(
+        if (steady) 1f else curve.dampingRatio,
+        curve.stiffness / (length * length) * speed * speed,
+        threshold,
+    )
 }

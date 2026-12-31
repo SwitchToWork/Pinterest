@@ -1,8 +1,6 @@
 package com.pebblify.pinit.ui
 
-import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.LocalMotionDurationScale
-import androidx.compose.runtime.CompositionLocalProvider
+import com.pebblify.pinit.ui.motion.AppMotion
 import com.pebblify.pinit.ui.motion.PinitMotion
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
@@ -103,17 +101,10 @@ fun PinitApp() {
         }
     val fontFamily = fontFamilyFor(graph.fontChoice)
 
-    // Mochy's animation speed: one scale for every animation in the app, read each frame.
-    val motionScale =
-        remember(graph.animSpeed) {
-            object : MotionDurationScale {
-                override val scaleFactor: Float
-                    get() = 1f / graph.animSpeed.coerceAtLeast(0.1f)
-            }
-        }
+    // Mochy's animation speed: one number every spec in the app reads as it builds.
+    AppMotion.speed = graph.animSpeed
 
     PinitTheme(mode = mode, systemDark = systemDark, fontFamily = fontFamily) {
-      CompositionLocalProvider(LocalMotionDurationScale provides motionScale) {
         // MainActivity draws edge to edge, so every page has to be pushed clear of the status bar,
         // the gesture bar and the keyboard. One padding here does all of them, and consuming it
         // stops the Scaffold inside from adding the same insets a second time.
@@ -289,7 +280,6 @@ fun PinitApp() {
             }
         }
     }
-      }
 }
 
 /** The Activity behind a (possibly wrapped) Compose context. */
