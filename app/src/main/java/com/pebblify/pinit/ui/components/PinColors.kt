@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.components
 
+import coil3.request.allowHardware
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
