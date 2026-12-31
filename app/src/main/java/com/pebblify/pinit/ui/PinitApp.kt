@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import com.pebblify.pinit.ui.screens.AccountScreen
 import com.pebblify.pinit.ui.pebble.PebblePage
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +84,7 @@ object Routes {
     const val SHAPES = "shapes"
     const val APP_ICON = "app-icon"
     const val EDIT_PROFILE = "edit-profile"
+    const val ACCOUNT = "account"
     const val COLLAGE = "collage"
     const val CREATE_BOARD = "create-board"
 
@@ -316,6 +318,23 @@ fun PinitApp() {
                     PebblePage { AppIconScreen(onBack = { navController.popBackStack() }) 
                     }
                 }
+                composable(Routes.ACCOUNT) {
+                    PebblePage {
+                    AccountScreen(
+                        graph = graph,
+                        onBack = { navController.popBackStack() },
+                        onOpenProfile = {
+                            navController.navigate(Routes.MAIN) { popUpTo(Routes.MAIN) { inclusive = true } }
+                        },
+                        onOpenEditProfile = { navController.navigate(Routes.EDIT_PROFILE) },
+                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                        onSignInAgain = { navController.navigate(Routes.LOGIN) },
+                        onSignedOut = {
+                            navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+                        },
+                    )
+                    }
+                }
                 composable(Routes.EDIT_PROFILE) {
                     PebblePage {
                     EditProfileScreen(graph = graph, onBack = { navController.popBackStack() })
@@ -363,6 +382,7 @@ fun PinitApp() {
                         onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                         onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                         onOpenAppIcon = { navController.navigate(Routes.APP_ICON) },
+                        onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

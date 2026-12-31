@@ -47,6 +47,7 @@ fun SettingsScreen(
     graph: PinitGraph,
     onBack: () -> Unit,
     onSignedOut: () -> Unit,
+    onOpenAccount: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
@@ -101,6 +102,14 @@ fun SettingsScreen(
                 subtitle = "Signed in on this device",
                 chevron = false,
                 onClick = {},
+            ),
+            SettingEntry(
+                group = "Account",
+                title = "Your account",
+                subtitle = "Profile, privacy, security and support",
+                icon = PebblifyIcons.Person,
+                chevron = true,
+                onClick = onOpenAccount,
             ),
             if (graph.loggedIn) {
                 SettingEntry(

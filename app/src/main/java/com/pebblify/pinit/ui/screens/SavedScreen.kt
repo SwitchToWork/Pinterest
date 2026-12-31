@@ -1,5 +1,9 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.ui.Alignment
+import com.pebblify.pinit.ui.pebble.PebbleSwitch
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.data.BoardSection
 import com.pebblify.pinit.ui.components.PinGridFor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.width
@@ -187,6 +191,7 @@ fun BoardScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
+    var showSections by remember { mutableStateOf(false) }
     var followingBoard by remember { mutableStateOf(false) }
     var followBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -279,6 +284,16 @@ fun BoardScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                         }
+                        if (loaded.ownerUsername == graph.session.username) {
+                            PebbleNavRow(
+                                title = "Sections",
+                                subtitle = "Group this board's Pins",
+                                icon = PebblifyIcons.Category,
+                                chevron = true,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                onClick = { showSections = true },
+                            )
+                        }
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                             when {
                                 state.items.isEmpty() && state.error != null -> {
@@ -304,9 +319,100 @@ fun BoardScreen(
         }
     }
 
+    if (showSections && board != null) {
+        var sections by remember(board!!.id) { mutableStateOf(listOf<BoardSection>()) }
+        var newName by remember { mutableStateOf("") }
+        var busy by remember { mutableStateOf(false) }
+        var sectionsError by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(board!!.id) {
+            sections = runCatching { graph.client.boardSections(board!!.id) }.getOrDefault(emptyList())
+        }
+        ModalBottomSheet(
+            onDismissRequest = { showSections = false },
+            containerColor = pebble.card,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            dragHandle = null,
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp),
+            ) {
+                PebbleSheetHeader(title = "Sections", onClose = { showSections = false })
+                if (sectionsError != null) {
+                    Text(
+                        text = sectionsError.orEmpty(),
+                        style = PebbleType.body,
+                        color = pebble.danger,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                }
+                sections.forEach { section ->
+                    PebbleNavRow(
+                        title = section.name,
+                        subtitle = "${section.pinCount} pins",
+                        icon = PebblifyIcons.Category,
+                        trailing = {
+                            PebbleRoundButton(
+                                icon = PebblifyIcons.Trash,
+                                description = "Delete section",
+                                size = 32.dp,
+                                iconSize = 15.dp,
+                                onClick = {
+                                    if (!busy) {
+                                        busy = true
+                                        scope.launch {
+                                            runCatching { graph.client.deleteBoardSection(section.id) }
+                                                .onSuccess { sections = sections.filterNot { it.id == section.id } }
+                                                .onFailure { sectionsError = it.message }
+                                            busy = false
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                        onClick = {},
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                CreateField(
+                    label = "New section",
+                    value = newName,
+                    onValueChange = { newName = it },
+                    placeholder = "Section name",
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                PebbleActionButton(
+                    text = if (busy) "Adding…" else "Add section",
+                    enabled = !busy && newName.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        busy = true
+                        sectionsError = null
+                        scope.launch {
+                            try {
+                                val made = graph.client.createBoardSection(board!!.id, newName.trim())
+                                if (made != null) sections = sections + made
+                                newName = ""
+                            } catch (e: Exception) {
+                                sectionsError = e.message ?: "Could not add the section"
+                            }
+                            busy = false
+                        }
+                    },
+                )
+            }
+        }
+    }
+
     if (showEdit && board != null) {
         var name by remember(board!!.id) { mutableStateOf(board!!.name) }
         var description by remember(board!!.id) { mutableStateOf(board!!.description) }
+        var secret by remember(board!!.id) { mutableStateOf(board!!.isSecret) }
         var saving by remember { mutableStateOf(false) }
         var editError by remember { mutableStateOf<String?>(null) }
         ModalBottomSheet(
@@ -347,7 +453,22 @@ fun BoardScreen(
                     placeholder = "What is this board about?",
                     minHeight = 76.dp,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Keep this board secret", style = PebbleType.row, color = pebble.ink)
+                        Text(
+                            text = "Only you and the people you invite can see it",
+                            style = PebbleType.caption,
+                            color = pebble.muted,
+                        )
+                    }
+                    PebbleSwitch(checked = secret, onCheckedChange = { secret = it })
+                }
+                Spacer(Modifier.height(12.dp))
                 PebbleActionButton(
                     text = if (saving) "Saving…" else "Save",
                     enabled = !saving && name.isNotBlank(),
@@ -357,7 +478,7 @@ fun BoardScreen(
                         editError = null
                         scope.launch {
                             try {
-                                graph.client.updateBoard(board!!.id, name.trim(), description.trim())
+                                graph.client.updateBoard(board!!.id, name.trim(), description.trim(), secret)
                                 Toast.makeText(context, "Board updated", Toast.LENGTH_SHORT).show()
                                 showEdit = false
                                 reload += 1

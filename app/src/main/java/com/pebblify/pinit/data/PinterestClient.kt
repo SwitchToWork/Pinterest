@@ -672,14 +672,42 @@ class PinterestClient(private val session: PinitSession) {
         resource("PinResource", "create", options, "/pin-creation-tool/", post = true)
     }
 
-    suspend fun updateBoard(boardId: String, name: String, description: String) {
+    suspend fun updateBoard(
+        boardId: String,
+        name: String,
+        description: String,
+        secret: Boolean? = null,
+    ) {
         val options =
             buildJsonObject {
                 put("board_id", boardId)
                 put("name", name)
                 put("description", description)
+                if (secret != null) put("privacy", if (secret) "secret" else "public")
             }
         resource("BoardResource", "update", options, "/", post = true)
+    }
+
+    /**
+     * A new section on a board you own — py3-pinterest's own option set for
+     * `BoardSectionResource/create`.
+     */
+    suspend fun createBoardSection(boardId: String, name: String): BoardSection? {
+        val options =
+            buildJsonObject {
+                put("board_id", boardId)
+                put("initial_pins", buildJsonArray { })
+                put("name", name)
+                put("name_source", 0)
+            }
+        val response = resource("BoardSectionResource", "create", options, "/", post = true)
+        return (response["data"] as? JsonObject)?.let(::parseSection)
+    }
+
+    /** Removes a section from a board you own (`BoardSectionEditResource/delete`). */
+    suspend fun deleteBoardSection(sectionId: String) {
+        val options = buildJsonObject { put("section_id", sectionId) }
+        resource("BoardSectionEditResource", "delete", options, "/", post = true)
     }
 
     suspend fun deleteBoard(boardId: String) {
