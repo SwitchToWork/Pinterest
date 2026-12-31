@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.layout.navigationBars
 import kotlinx.coroutines.delay
