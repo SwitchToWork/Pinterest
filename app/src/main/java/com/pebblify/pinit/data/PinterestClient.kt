@@ -898,6 +898,19 @@ class PinterestClient(private val session: PinitSession) {
         return usersFrom(response["data"])
     }
 
+    /**
+     * Pinterest's "Following" feed: the newest pins of the accounts this account follows, newest
+     * accounts first, one page of each, deduplicated.
+     */
+    suspend fun followingFeed(username: String): Page<Pin> {
+        val people = following(username).take(8)
+        val pins =
+            people.flatMap { person ->
+                runCatching { userPins(person.username).items }.getOrDefault(emptyList())
+            }
+        return Page(pins.distinctBy { it.id })
+    }
+
     /** The account's notifications feed. */
     suspend fun notifications(bookmark: String? = null): Page<PinitNotification> {
         val options =

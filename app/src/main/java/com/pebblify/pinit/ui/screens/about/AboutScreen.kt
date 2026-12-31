@@ -75,10 +75,10 @@ fun AboutScreen(
     val hall = remember { HallOfFame(context.applicationContext) }
     var adminSignIn by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
-    val channel by produceState<TelegramChannel?>(initialValue = TelegramChannelCache.last) {
+    val channel by produceState<TelegramChannel?>(initialValue = TelegramChannelCache[TELEGRAM_CHANNEL]) {
         val fresh = fetchTelegramChannel(TELEGRAM_CHANNEL)
-        if (fresh != null) TelegramChannelCache.last = fresh
-        value = fresh ?: TelegramChannelCache.last
+        if (fresh != null) TelegramChannelCache.put(TELEGRAM_CHANNEL, fresh)
+        value = fresh ?: TelegramChannelCache[TELEGRAM_CHANNEL]
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -134,15 +134,10 @@ fun AboutScreen(
             // Support: the channel card carries Telegram's own picture, name and member count.
             TelegramChannelCard(handle = TELEGRAM_CHANNEL, onJoin = { uriHandler.openUri(TELEGRAM_CHANNEL_URL) })
             Spacer(Modifier.height(8.dp))
-            PebbleCard {
-                PebbleNavRow(
-                    title = "Support group",
-                    subtitle = "Ask questions and report bugs",
-                    icon = PebblifyIcons.ChatBubble,
-                    chevron = true,
-                    onClick = { uriHandler.openUri(TELEGRAM_GROUP_URL) },
-                )
-            }
+            Spacer(Modifier.height(8.dp))
+            // The group wears the same card as the channel: its own picture, its own member count
+            // and the "N online" line Telegram's preview carries.
+            TelegramChannelCard(handle = TELEGRAM_GROUP, onJoin = { uriHandler.openUri(TELEGRAM_GROUP_URL) })
 
             PebbleSectionLabel(text = "About the app", modifier = Modifier.padding(top = 14.dp))
             PebbleCard {
@@ -288,10 +283,10 @@ internal fun TelegramChannelCard(
     handle: String = TELEGRAM_CHANNEL,
     onJoin: () -> Unit,
 ) {
-    val channel by produceState<TelegramChannel?>(initialValue = TelegramChannelCache.last) {
+    val channel by produceState<TelegramChannel?>(initialValue = TelegramChannelCache[handle]) {
         val fresh = fetchTelegramChannel(handle)
-        if (fresh != null) TelegramChannelCache.last = fresh
-        value = fresh ?: TelegramChannelCache.last
+        if (fresh != null) TelegramChannelCache.put(handle, fresh)
+        value = fresh ?: TelegramChannelCache[handle]
     }
     Row(
         modifier =
@@ -346,5 +341,12 @@ internal fun TelegramChannelCard(
 
 /** The last channel read, so a card that scrolls back into view draws at once. */
 internal object TelegramChannelCache {
-    var last: TelegramChannel? = null
+    /** One entry per handle: the channel and the support group keep their own picture and count. */
+    private val byHandle = mutableMapOf<String, TelegramChannel>()
+
+    operator fun get(handle: String): TelegramChannel? = byHandle[handle]
+
+    fun put(handle: String, channel: TelegramChannel) {
+        byHandle[handle] = channel
+    }
 }

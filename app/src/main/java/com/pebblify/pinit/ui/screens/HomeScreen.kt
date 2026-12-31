@@ -57,7 +57,7 @@ import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** The topic chips above the feed — the same card-and-pill row PebbleTube's home wears. */
-private val HOME_TOPICS = listOf("For you", "Home decor", "Food", "Outfits", "Travel", "Art")
+private val HOME_TOPICS = listOf("For you", "Following", "Home decor", "Food", "Outfits", "Travel", "Art")
 
 /**
  * The signed-in home feed: Pinterest's own recommendations, two columns of slabs, under
@@ -75,6 +75,8 @@ fun HomeScreen(
     // The feed lives in HomeFeedCache, not in this composable: pushing a pin and coming back
     // must land on the same pins in the same place, not on a freshly fetched, reordered feed.
     val signedIn = graph.loggedIn
+    // Pinterest's two feeds: the recommendations, or the accounts you follow.
+    var following by remember { mutableStateOf(false) }
     val state =
         remember(signedIn) {
             val cached = HomeFeedCache.state
@@ -83,7 +85,11 @@ fun HomeScreen(
             } else {
                 // Signed in, Pinterest's own home feed; signed out, its public topic feed.
                 FeedState<Pin>({ it.id }) { bookmark ->
-                    if (signedIn) graph.client.homeFeed(bookmark) else graph.client.guestFeed(bookmark)
+                    when {
+                        !signedIn -> graph.client.guestFeed(bookmark)
+                        following -> graph.client.followingFeed(graph.session.username)
+                        else -> graph.client.homeFeed(bookmark)
+                    }
                 }.also {
                     HomeFeedCache.state = it
                     HomeFeedCache.signedIn = signedIn
@@ -157,7 +163,12 @@ fun HomeScreen(
                             onClick = {
                                 topic = index
                                 HomeFeedCache.topic = index
-                                if (index > 0) onSearchTopic(label)
+                                val wantsFollowing = label == "Following"
+                                if (following != wantsFollowing) {
+                                    following = wantsFollowing
+                                    scope.launch { state.refresh() }
+                                }
+                                if (index > 0 && !wantsFollowing) onSearchTopic(label)
                             },
                         )
                     }
