@@ -162,7 +162,7 @@ fun OnboardingScreen(
                         chosen = if (topic in chosen) chosen - topic else chosen + topic
                     })
                     SetupStep.DEVELOPER -> DeveloperPage()
-                    SetupStep.READY -> ReadyPage()
+                    SetupStep.READY -> ReadyPage(chosen)
                     SetupStep.ACCOUNT -> AccountPage()
                 }
             }
@@ -292,19 +292,22 @@ private fun Hero(step: SetupStep, fromStep: SetupStep) {
                 modifier = Modifier.size(PortraitSize).clip(CircleShape),
             )
         } else {
+            // The tile wears the launcher icon's own colour, and the mark takes the contrast the
+            // style asks for: a light tile (Light, Paper, Cookie, Burst) gets a dark heart, every
+            // other one a white heart — the same pair the home screen shows.
             Box(
                 modifier =
                     Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .size(76.dp)
+                        .clip(RoundedCornerShape(22.dp))
                         .background(colorResource(chosen.colorRes)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = PebblifyIcons.BookmarkHeart,
                     contentDescription = "Pinit",
-                    tint = Color.White,
-                    modifier = Modifier.size(34.dp),
+                    tint = if (chosen.darkGlyph) Color(0xFF161A14) else Color.White,
+                    modifier = Modifier.size(40.dp),
                 )
             }
         }
@@ -328,6 +331,51 @@ private fun WelcomePage() {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
+    Spacer(Modifier.height(24.dp))
+
+    // What the app does, before the setup asks anything: three lines, each on its own slab.
+    WelcomePoint(
+        icon = PebblifyIcons.Spark,
+        title = "A feed built around you",
+        line = "Pick a few topics on the next page and Home is filled with Pins from them.",
+    )
+    Spacer(Modifier.height(10.dp))
+    WelcomePoint(
+        icon = PebblifyIcons.Bookmark,
+        title = "Save, like and organise",
+        line = "Boards you make, Pins you keep and people you follow stay on this device.",
+    )
+    Spacer(Modifier.height(10.dp))
+    WelcomePoint(
+        icon = PebblifyIcons.Globe,
+        title = "Works without an account",
+        line = "Browse and search signed out; sign in whenever you want the rest.",
+    )
+}
+
+@Composable
+private fun WelcomePoint(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, line: String) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pebble.card)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(pebble.soft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = pebble.accentDeep, modifier = Modifier.size(22.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = PebbleType.row, color = pebble.ink)
+            Text(text = line, style = PebbleType.caption, color = pebble.muted)
+        }
+    }
 }
 
 /** The page Pinit adds: with a Pinterest account, or without one. */
@@ -455,7 +503,7 @@ private fun SocialPill(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 @Composable
-private fun ReadyPage() {
+private fun ReadyPage(chosen: Set<String>) {
     Text(
         text = "You're all set",
         style = PebbleType.title,
@@ -471,10 +519,42 @@ private fun ReadyPage() {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PebblePill(text = "Home feed", onClick = {}, icon = PebblifyIcons.Home)
-        PebblePill(text = "Search", onClick = {}, icon = PebblifyIcons.Search)
+    Spacer(Modifier.height(18.dp))
+
+    // What the setup collected, so the page says what is about to happen.
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pebble.card)
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text =
+                if (chosen.isEmpty()) {
+                    "No topics picked yet — Home will use its own."
+                } else {
+                    "${chosen.size} ${if (chosen.size == 1) "topic" else "topics"} picked for your feed"
+                },
+            style = PebbleType.row,
+            color = pebble.ink,
+        )
+        if (chosen.isNotEmpty()) {
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                chosen.take(8).forEach { topic -> PebbleChip(label = topic, selected = true, onClick = {}) }
+            }
+        }
+        Text(
+            text = "Next: whether Pinit opens with a Pinterest account or without one.",
+            style = PebbleType.caption,
+            color = pebble.muted,
+        )
     }
 }
 

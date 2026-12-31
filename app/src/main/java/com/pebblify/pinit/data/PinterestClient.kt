@@ -160,13 +160,30 @@ class PinterestClient(private val session: PinitSession) {
      * one each time a fresh feed is asked for and the same one while its pages are followed.
      */
     suspend fun guestFeed(bookmark: String? = null, interests: List<String> = emptyList()): Page<Pin> {
-        if (bookmark == null) {
-            // The topics chosen in setup come first; the built-in list fills the gaps.
-            val pool = (interests.ifEmpty { guestTopics })
-            guestTopic = pool[guestTopicIndex % pool.size]
-            guestTopicIndex += 1
+        if (bookmark != null) return searchPins(guestTopic ?: guestTopics.first(), bookmark)
+        // The topics chosen in setup come first; the built-in list fills the gaps. A topic
+        // Pinterest has nothing for would leave the feed empty, so the next one is tried.
+        val pool = interests.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { guestTopics }
+        var last: Page<Pin>? = null
+        var lastError: Exception? = null
+        for (step in pool.indices) {
+            val topic = pool[(guestTopicIndex + step) % pool.size]
+            try {
+                val page = searchPins(topic, null)
+                last = page
+                if (page.items.isNotEmpty()) {
+                    guestTopic = topic
+                    guestTopicIndex += step + 1
+                    return page
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
         }
-        return searchPins(guestTopic ?: guestTopics.first(), bookmark)
+        guestTopic = pool.first()
+        guestTopicIndex += 1
+        lastError?.let { if (last == null) throw it }
+        return last ?: Page(emptyList())
     }
 
     suspend fun searchPins(query: String, bookmark: String? = null): Page<Pin> {
