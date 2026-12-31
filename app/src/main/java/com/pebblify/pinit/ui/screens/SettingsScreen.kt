@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,9 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,7 +20,7 @@ import com.pebblify.pinit.ui.pebble.PebbleGroup
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.theme.ThemeChoice
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.pebble
 
 @Composable
 fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Unit) {
@@ -43,7 +42,7 @@ fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Uni
                         trailing = {
                             if (graph.themeChoice == choice) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Check,
+                                    imageVector = PebblifyIcons.Check,
                                     contentDescription = "Selected",
                                     tint = pebble.accent,
                                 )
@@ -62,7 +61,7 @@ fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Uni
                 PebbleDivider(startInset = 18.dp)
                 PebbleNavRow(
                     title = "Sign out",
-                    icon = Icons.Rounded.Logout,
+                    icon = PebblifyIcons.Logout,
                     onClick = {
                         graph.session.signOut()
                         graph.loggedIn = false

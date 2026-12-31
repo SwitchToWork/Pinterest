@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -61,8 +59,8 @@ import com.pebblify.pinit.ui.pebble.PebbleSearchField
 import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
 import com.pebblify.pinit.ui.pebble.PebbleSheetHeader
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** The pin closeup: the picture, who pinned it, comments, save, and more like this. */
@@ -181,7 +179,7 @@ fun PinDetailScreen(
                                 PebblePrimaryButton(
                                     text = "Save",
                                     onClick = { showSave = true },
-                                    icon = Icons.Rounded.Add,
+                                    icon = PebblifyIcons.Add,
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (!loaded.link.isNullOrBlank()) {
@@ -189,7 +187,7 @@ fun PinDetailScreen(
                                     PebblePill(
                                         text = "Visit link",
                                         onClick = { uriHandler.openUri(loaded.link) },
-                                        icon = Icons.Rounded.OpenInNew,
+                                        icon = PebblifyIcons.ArrowOutward,
                                     )
                                 }
                             }
@@ -227,7 +225,7 @@ fun PinDetailScreen(
                                     placeholder = "Add a comment",
                                     leading = {
                                         Icon(
-                                            imageVector = Icons.Rounded.Send,
+                                            imageVector = PebblifyIcons.ArrowForward,
                                             contentDescription = null,
                                             tint = pebble.muted,
                                             modifier = Modifier.size(20.dp),

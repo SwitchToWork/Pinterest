@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +16,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,8 +41,8 @@ import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
 import com.pebblify.pinit.ui.pebble.PebbleStat
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 
 /** The signed-in account: who you are, your numbers, and your boards. */
 @Composable
@@ -79,7 +79,7 @@ fun ProfileScreen(
             title = "Profile",
             actions = {
                 PebbleRoundButton(
-                    icon = Icons.Rounded.Settings,
+                    icon = PebblifyIcons.Settings,
                     description = "Settings",
                     onClick = onOpenSettings,
                 )

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.pebblify.pinit.ui.theme
+package com.pebblify.pinit.ui.pebble
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable

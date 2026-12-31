@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -37,16 +35,22 @@ import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
 import com.pebblify.pinit.ui.components.PinGrid
-import com.pebblify.pinit.ui.pebble.PebbleChip
+import com.pebblify.pinit.ui.components.layout.topbar.PebbleScrollAwayLayout
+import com.pebblify.pinit.ui.components.shared.PebbleChip
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** The topic chips above the feed — the same card-and-pill row PebbleTube's home wears. */
 private val HOME_TOPICS = listOf("For you", "Home decor", "Food", "Outfits", "Travel", "Art")
 
-/** The signed-in home feed: Pinterest's own recommendations, two columns of slabs. */
+/**
+ * The signed-in home feed: Pinterest's own recommendations, two columns of slabs, under
+ * PebbleTube's scroll-away header — the bar and the chip card slide away as the feed
+ * scrolls down and come back on the way up.
+ */
 @Composable
 fun HomeScreen(
     graph: PinitGraph,
@@ -62,47 +66,51 @@ fun HomeScreen(
         if (!state.started) state.refresh()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopAppBar(
-            title = "Pinit",
-            actions = {
-                IconButton(onClick = onOpenSearch) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = "Search",
-                        tint = pebble.muted,
-                    )
-                }
-            },
-        )
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(PebbleDim.card))
-                    .background(pebble.card),
-        ) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
+    PebbleScrollAwayLayout(
+        modifier = Modifier.fillMaxSize(),
+        header = {
+            PebbleTopAppBar(
+                title = "Pinit",
+                actions = {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(
+                            imageVector = PebblifyIcons.Search,
+                            contentDescription = "Search",
+                            tint = pebble.muted,
+                        )
+                    }
+                },
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(PebbleDim.card))
+                        .background(pebble.card),
             ) {
-                itemsIndexed(HOME_TOPICS) { index, label ->
-                    PebbleChip(
-                        label = label,
-                        selected = topic == index,
-                        onClick = {
-                            topic = index
-                            if (index > 0) onSearchTopic(label)
-                        },
-                    )
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    itemsIndexed(HOME_TOPICS) { index, label ->
+                        PebbleChip(
+                            label = label,
+                            selected = topic == index,
+                            onClick = {
+                                topic = index
+                                if (index > 0) onSearchTopic(label)
+                            },
+                        )
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(8.dp))
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Spacer(Modifier.height(8.dp))
+        },
+    ) { topPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(top = topPadding)) {
             when {
                 state.items.isEmpty() && state.error != null -> {
                     ErrorBox(

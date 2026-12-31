@@ -1,14 +1,11 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,9 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.ui.Routes
-import com.pebblify.pinit.ui.pebble.PebbleNavBar
-import com.pebblify.pinit.ui.pebble.PebbleNavEntry
+import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavBar
+import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavEntry
 import com.pebblify.pinit.ui.pebble.PebblePage
+import com.pebblify.pinit.ui.pebble.pebbleBackdropSource
+import com.pebblify.pinit.ui.pebble.rememberPebbleBackdrop
 
 /** The four tabs of the app, under PebbleTube's floating nav slab. */
 @Composable
@@ -31,16 +30,19 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
     val tabs =
         remember {
             listOf(
-                PebbleNavEntry(Icons.Rounded.Home, "Home"),
-                PebbleNavEntry(Icons.Rounded.Search, "Search"),
-                PebbleNavEntry(Icons.Rounded.Bookmark, "Saved"),
-                PebbleNavEntry(Icons.Rounded.Person, "Profile"),
+                PebbleNavEntry(PebblifyIcons.Home, "Home"),
+                PebbleNavEntry(PebblifyIcons.Search, "Search"),
+                PebbleNavEntry(PebblifyIcons.Bookmark, "Saved"),
+                PebbleNavEntry(PebblifyIcons.Person, "Profile"),
             )
         }
 
+    // The page is recorded so the bar can blur what is actually behind it, exactly as PebbleTube does.
+    val backdrop = rememberPebbleBackdrop()
+
     PebblePage {
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().pebbleBackdropSource(backdrop)) {
                 when (tab) {
                     0 -> {
                         HomeScreen(
@@ -83,6 +85,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 items = tabs,
                 selectedIndex = tab,
                 onSelect = { tab = it },
+                backdrop = backdrop,
             )
         }
     }

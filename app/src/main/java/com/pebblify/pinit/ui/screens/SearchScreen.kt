@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,8 +49,8 @@ import com.pebblify.pinit.ui.pebble.PebbleNavRow
 import com.pebblify.pinit.ui.pebble.PebbleSearchField
 import com.pebblify.pinit.ui.pebble.PebbleSegmented
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -131,7 +131,7 @@ fun SearchScreen(
                             items(suggestions) { suggestion ->
                                 PebbleNavRow(
                                     title = suggestion,
-                                    icon = Icons.Rounded.Search,
+                                    icon = PebblifyIcons.Search,
                                     onClick = {
                                         query = suggestion
                                         submitted = suggestion

@@ -25,8 +25,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** Where the login page lives: the session is read back from these origins. */

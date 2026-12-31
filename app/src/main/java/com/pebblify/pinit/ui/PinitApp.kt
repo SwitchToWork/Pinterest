@@ -31,7 +31,7 @@ import com.pebblify.pinit.ui.screens.SettingsScreen
 import com.pebblify.pinit.ui.screens.UserScreen
 import com.pebblify.pinit.ui.theme.PinitTheme
 import com.pebblify.pinit.ui.theme.ThemeChoice
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.pebble
 
 /** Routes of the app. A board is `username/slug`, the way Pinterest writes it. */
 object Routes {

@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,8 +40,8 @@ import com.pebblify.pinit.ui.components.PinGrid
 import com.pebblify.pinit.ui.pebble.PebbleRoundButton
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** The account's own boards, and the way to start a new one. */
@@ -72,7 +72,7 @@ fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin
             title = "Saved",
             actions = {
                 PebbleRoundButton(
-                    icon = Icons.Rounded.Add,
+                    icon = PebblifyIcons.Add,
                     description = "New board",
                     onClick = { showCreate = true },
                 )

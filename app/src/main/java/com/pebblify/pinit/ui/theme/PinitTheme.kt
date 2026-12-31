@@ -19,6 +19,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pebblify.pinit.ui.pebble.PebblePal
+import com.pebblify.pinit.ui.pebble.PebblePalette
+import com.pebblify.pinit.ui.pebble.ProvidePebblePal
 
 /**
  * Pebble, stated in Material's vocabulary.
@@ -154,7 +157,7 @@ fun PinitTheme(
     val pal = remember(darkTheme, pitchBlack) { PebblePalette.sage(dark = darkTheme || pitchBlack, pitchBlack = pitchBlack) }
     val scheme = remember(pal) { pal.toColorScheme() }
     val shapes = pebbleShapes()
-    val typography = pebbleTypography(FontFamily.Default)
+    val typography = pebbleTypography(PebbleFontFamily)
     // Material 3 Expressive: the same motion scheme PebbleTube runs on — springs on every
     // expanding control, so a chip, a sheet and a tab move the way the rest of the app family does.
     MaterialExpressiveTheme(

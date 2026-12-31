@@ -42,8 +42,8 @@ import com.pebblify.pinit.ui.pebble.PebbleCard
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleEmpty
 import com.pebblify.pinit.ui.pebble.PebblePill
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
