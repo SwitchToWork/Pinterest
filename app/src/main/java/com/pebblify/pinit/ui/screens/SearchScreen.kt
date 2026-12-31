@@ -218,7 +218,7 @@ fun SearchScreen(
                                                         .clip(RoundedCornerShape(PebbleDim.card))
                                                         .clickable {
                                                             // Only the id matters: the closeup loads the pin itself.
-                                                            onOpenPin(
+                                                            val seenPin =
                                                                 Pin(
                                                                     id = seen.id,
                                                                     title = seen.title,
@@ -237,8 +237,10 @@ fun SearchScreen(
                                                                     comments = 0,
                                                                     aggregatedPinId = null,
                                                                     isVideo = false,
-                                                                ),
-                                                            )
+                                                                )
+                                                            // Kept, so a closeup Pinterest refuses still opens it.
+                                                            com.pebblify.pinit.ui.PinCache.put(seenPin)
+                                                            onOpenPin(seenPin)
                                                         },
                                             ) {
                                                 Box(

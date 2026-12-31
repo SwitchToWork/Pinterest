@@ -279,6 +279,25 @@ class PinterestClient(private val session: PinitSession) {
                 lastError = e
             }
         }
+        // The v3 REST proxy, the other surface Pinterest's web client talks to: it still knows
+        // pins the resource endpoint answers 404 to.
+        val viaV3 =
+            runCatching {
+                val options =
+                    buildJsonObject {
+                        put("url", "/v3/pins/$id/")
+                        put(
+                            "data",
+                            buildJsonObject {
+                                put("field_set_key", "auth_web_main_pin")
+                                put("add_fields", "pin.gen_ai_topics")
+                            },
+                        )
+                    }
+                resource("ApiResource", "get", options, "/pin/$id/")
+            }.getOrNull()
+        val v3Data = viaV3?.get("data") as? JsonObject
+        if (v3Data != null) parsePin(v3Data)?.let { return it }
         throw lastError ?: PinitException("This pin could not be loaded")
     }
 

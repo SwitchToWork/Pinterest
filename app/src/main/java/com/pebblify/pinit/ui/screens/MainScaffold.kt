@@ -65,6 +65,10 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
     LaunchedEffect(SharedIntoPinit.pending) {
         if (SharedIntoPinit.pending != null) tab = 2
     }
+
+    // The back gesture walks the tabs up instead of closing the app: from any other tab it goes
+    // to Home, and only Home lets the system take the gesture out.
+    androidx.activity.compose.BackHandler(enabled = tab != 0) { tab = 0 }
     // The plus tab does not switch pages: it opens Pinterest's "Start creating now" sheet over
     // whatever is on screen, and the chosen option opens its own screen.
     var showCreate by remember { mutableStateOf(false) }
