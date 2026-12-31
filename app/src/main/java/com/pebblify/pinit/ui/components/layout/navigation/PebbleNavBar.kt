@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.IntSize
