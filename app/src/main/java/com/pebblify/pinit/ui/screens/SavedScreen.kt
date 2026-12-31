@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 
 import androidx.compose.foundation.layout.Arrangement
@@ -122,6 +124,7 @@ fun SavedScreen(
                     onValueChange = { newName = it },
                     placeholder = { Text(text = "Board name") },
                     singleLine = true,
+                    shape = RoundedCornerShape(PebbleDim.pill),
                 )
             },
             confirmButton = {

@@ -32,6 +32,7 @@ import com.pebblify.pinit.ui.screens.LoginScreen
 import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
 import com.pebblify.pinit.ui.screens.AppearanceScreen
+import com.pebblify.pinit.ui.screens.AppIconScreen
 import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.PeopleScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
@@ -65,6 +66,7 @@ object Routes {
     const val UPDATE = "update"
     const val DIAGNOSTICS = "diagnostics"
     const val SHAPES = "shapes"
+    const val APP_ICON = "app-icon"
 
     fun people(username: String, followers: Boolean): String = "people/$username/${if (followers) 1 else 0}"
 
@@ -201,6 +203,7 @@ fun PinitApp() {
                         onOpenFeatureRequests = { navController.navigate(Routes.FEATURE_REQUESTS) },
                         onOpenUpdate = { navController.navigate(Routes.UPDATE) },
                         onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                        onOpenAppIcon = { navController.navigate(Routes.APP_ICON) },
                     )
                 }
                 composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = { navController.popBackStack() }) }
@@ -208,6 +211,7 @@ fun PinitApp() {
                 composable(Routes.FEATURE_REQUESTS) { FeatureRequestsScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SHAPES) { ShapesScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.APP_ICON) { AppIconScreen(onBack = { navController.popBackStack() }) }
                 composable("people/{username}/{followers}") { entry ->
                     val username = entry.arguments?.getString("username").orEmpty()
                     val followers = entry.arguments?.getString("followers") == "1"
@@ -229,6 +233,7 @@ fun PinitApp() {
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                         onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                        onOpenAppIcon = { navController.navigate(Routes.APP_ICON) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens.about
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -187,7 +188,11 @@ private fun PersonSheet(member: JSONObject, hof: HallOfFame, onDismiss: () -> Un
     val bio = hof.about(member)
     val helped = hof.contribution(member)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
                 title = hof.label(member),

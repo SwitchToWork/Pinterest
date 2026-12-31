@@ -1,5 +1,8 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -164,6 +167,7 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = PebbleDim.card, topEnd = PebbleDim.card))
                     .background(pebble.card)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {

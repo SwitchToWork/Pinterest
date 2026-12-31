@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_heart_sage">#4C6B2F</color>
+    <color name="ic_launcher_heart_black">#111310</color>
+    <color name="ic_launcher_heart_rose">#A03A5C</color>
+    <color name="ic_launcher_heart_amber">#B4761F</color>
+    <color name="ic_launcher_heart_clay">#A5573A</color>
+    <color name="ic_launcher_heart_ocean">#24596B</color>
+    <color name="ic_launcher_heart_mint">#4E8B6A</color>
+    <color name="ic_launcher_heart_indigo">#3A3F8F</color>
+    <color name="ic_launcher_heart_cookie">#4C6B2F</color>
+    <color name="ic_launcher_heart_burst">#111310</color>
+</resources>

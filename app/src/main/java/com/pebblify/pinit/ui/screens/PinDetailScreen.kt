@@ -557,7 +557,11 @@ private fun SaveSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
                 title = "Save to a board",
@@ -624,7 +628,11 @@ private fun DownloadSheet(
     onDismiss: () -> Unit,
     onPick: (PinQuality, String) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
                 title = "Save to device",
@@ -687,7 +695,11 @@ private fun PinMenuSheet(
     onReport: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(title = "Pin options", onClose = onDismiss)
             Row(

@@ -21,11 +21,140 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Launcher icon variants. Exactly one alias is enabled at a time; the picker in
+             Settings -> App icon switches it. The default is the sage heart. -->
+        <!-- Sage heart -->
+        <activity-alias
+            android:name=".IconHeartSage"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_sage"
+            android:roundIcon="@mipmap/ic_launcher_heart_sage_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <!-- Black heart -->
+        <activity-alias
+            android:name=".IconHeartBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_black"
+            android:roundIcon="@mipmap/ic_launcher_heart_black_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Rose heart -->
+        <activity-alias
+            android:name=".IconHeartRose"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_rose"
+            android:roundIcon="@mipmap/ic_launcher_heart_rose_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Amber heart -->
+        <activity-alias
+            android:name=".IconHeartAmber"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_amber"
+            android:roundIcon="@mipmap/ic_launcher_heart_amber_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Clay heart -->
+        <activity-alias
+            android:name=".IconHeartClay"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_clay"
+            android:roundIcon="@mipmap/ic_launcher_heart_clay_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Ocean heart -->
+        <activity-alias
+            android:name=".IconHeartOcean"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_ocean"
+            android:roundIcon="@mipmap/ic_launcher_heart_ocean_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Mint heart -->
+        <activity-alias
+            android:name=".IconHeartMint"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_mint"
+            android:roundIcon="@mipmap/ic_launcher_heart_mint_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Indigo heart -->
+        <activity-alias
+            android:name=".IconHeartIndigo"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_indigo"
+            android:roundIcon="@mipmap/ic_launcher_heart_indigo_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Cookie heart -->
+        <activity-alias
+            android:name=".IconHeartCookie"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_cookie"
+            android:roundIcon="@mipmap/ic_launcher_heart_cookie_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Burst heart -->
+        <activity-alias
+            android:name=".IconHeartBurst"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_burst"
+            android:roundIcon="@mipmap/ic_launcher_heart_burst_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
     </application>
 </manifest>

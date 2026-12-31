@@ -48,6 +48,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
+    onOpenAppIcon: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
 
@@ -70,11 +71,25 @@ fun SettingsScreen(
                 onClick = onOpenAppearance,
             ),
             SettingEntry(
+                group = "Appearance",
+                title = "App icon",
+                subtitle = "BookmarkHeart in ten styles",
+                icon = PebblifyIcons.BookmarkHeart,
+                onClick = onOpenAppIcon,
+            ),
+            SettingEntry(
                 group = "Account",
                 title = "@${graph.session.username}",
                 subtitle = "Signed in on this device",
                 chevron = false,
                 onClick = {},
+            ),
+            SettingEntry(
+                group = "Appearance",
+                title = "App icon",
+                subtitle = "BookmarkHeart in ten styles",
+                icon = PebblifyIcons.BookmarkHeart,
+                onClick = onOpenAppIcon,
             ),
             SettingEntry(
                 group = "Account",
