@@ -11,6 +11,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.pebblify.pinit.data.Pin
 import com.pebblify.pinit.data.PinitSession
 import com.pebblify.pinit.data.PinterestClient
 import com.pebblify.pinit.ui.FontChoice
