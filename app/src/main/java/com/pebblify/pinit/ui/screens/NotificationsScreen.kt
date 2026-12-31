@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.components.PinGridFor
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,8 @@ fun NotificationsScreen(graph: PinitGraph, onOpenPin: (String) -> Unit) {
                 pins.addAll(runCatching { graph.client.userPins(user.username).items }.getOrDefault(emptyList()))
             }
             following = pins.distinctBy { it.id }
+        } catch (c: CancellationException) {
+            throw c
         } catch (_: Exception) {
             following = emptyList()
         }

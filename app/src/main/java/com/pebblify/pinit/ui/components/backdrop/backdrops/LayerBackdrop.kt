@@ -9,6 +9,7 @@
  */
 package com.pebblify.pinit.ui.components.backdrop.backdrops
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -98,7 +99,9 @@ class LayerBackdrop internal constructor(
             val offset =
                 try {
                     layerCoordinates.localPositionOf(coordinates)
-                } catch (_: Exception) {
+                } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
                     // TODO: Account for outer transforms in this fallback calculation.
                     coordinates.positionInWindow() - layerCoordinates.positionInWindow()
                 }

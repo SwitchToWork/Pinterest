@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens.about
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -287,7 +288,9 @@ class HallOfFame(private val context: Context) {
                         }
                     }
                     null
-                } catch (e: Exception) {
+                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                     e.message ?: "no answer"
                 }
             main.post {
@@ -335,6 +338,8 @@ class HallOfFame(private val context: Context) {
             if (bio.isNotEmpty() && m.optString("bio").isEmpty()) m.put("bio", bio)
             if (avatar.isNotEmpty()) m.put("ghAvatar", avatar)
             name.isNotEmpty() || avatar.isNotEmpty()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             false
         }
@@ -361,6 +366,8 @@ class HallOfFame(private val context: Context) {
                 m.put("bio", desc.replace(Regex("\\s+"), " ").trim())
             }
             if (image.isNotEmpty() && !image.contains("telegram.org/img/")) m.put(picKey, image)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // The handle may be private or the page unreachable: the row falls back to a letter.
         }
@@ -413,6 +420,8 @@ class HallOfFame(private val context: Context) {
                 m.optString("name").isNotEmpty() &&
                     (m.optString("picLocal").isNotEmpty() || m.optString("ghAvatar").isNotEmpty() || m.optString("tgAvatar").isNotEmpty())
             m.put("fetchedAt", if (done) System.currentTimeMillis() else 0)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Leave the member as it is.
         }
@@ -456,7 +465,9 @@ class HallOfFame(private val context: Context) {
                     saveList(list)
                     syncing = false
                 }
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 main.post { syncing = false }
             }
         }.start()

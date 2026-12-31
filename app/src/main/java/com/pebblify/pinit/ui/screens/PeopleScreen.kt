@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
@@ -56,6 +57,8 @@ fun PeopleScreen(
             // A following list starts with everyone followed; a followers list starts unknown, so
             // each row offers Follow until it is tapped.
             users.forEach { followed[it.username] = !followers }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load this list"
         }

@@ -88,7 +88,7 @@ fun HomeScreen(
                 FeedState<Pin>({ it.id }) { bookmark ->
                     when {
                         !signedIn -> graph.client.guestFeed(bookmark)
-                        following -> graph.client.followingFeed(graph.session.username)
+                        following -> if (signedIn) graph.client.followingFeed(graph.session.username) else graph.client.pinsOf(graph.localFollows().toList())
                         else -> graph.client.homeFeed(bookmark)
                     }
                 }.also {

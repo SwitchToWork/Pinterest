@@ -2,6 +2,7 @@
 
 package com.pebblify.pinit.ui.screens.about
 
+import kotlinx.coroutines.CancellationException
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +105,9 @@ fun UpdateScreen(onBack: () -> Unit) {
                     download = UpdateDownload.Running(progress)
                 }
                 download = UpdateDownload.Ready
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 download = UpdateDownload.Failed(e.message ?: "Could not download the update")
             }
         }

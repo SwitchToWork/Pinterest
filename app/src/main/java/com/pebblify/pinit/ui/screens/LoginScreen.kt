@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.style.TextAlign
@@ -108,7 +109,9 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit, onBrowseAsGuest: () -
                 graph.session.saveProfile(me.username, me.fullName, me.avatar.orEmpty())
                 graph.loggedIn = true
                 onSignedIn()
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 if (report) error = e.message ?: "Could not use this session"
                 working = false
             }

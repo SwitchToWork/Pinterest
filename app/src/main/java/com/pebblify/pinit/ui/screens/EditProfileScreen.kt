@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.width
 import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.ui.components.Avatar
@@ -80,6 +81,8 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
             website = loaded.website
             exclude = loaded.excludeFromSearch
             email = loaded.email
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load your account settings"
         }
@@ -108,7 +111,9 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                             graph.session.saveProfile(me.username, me.fullName, me.avatar.orEmpty())
                         }
                         Toast.makeText(context, "Profile photo changed", Toast.LENGTH_SHORT).show()
-                    } catch (e: Exception) {
+                    } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                         error = e.message ?: "Could not change the photo"
                     }
                     photoBusy = false
@@ -259,7 +264,9 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                                     graph.session.saveProfile(saved.username, saved.fullName, graph.session.avatarUrl.orEmpty())
                                     Toast.makeText(context, "Profile saved", Toast.LENGTH_SHORT).show()
                                     onBack()
-                                } catch (e: Exception) {
+                                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                     error = e.message ?: "Could not save the profile"
                                 }
                                 saving = false

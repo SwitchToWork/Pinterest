@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.PinCache
 import com.pebblify.pinit.ui.PinViewStyle
 import com.pebblify.pinit.ui.components.CreativePinCard
@@ -155,6 +156,8 @@ fun PinDetailScreen(
                 }
             }
             related = more
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load this pin"
             loading = false
@@ -315,7 +318,9 @@ fun PinDetailScreen(
                                                 try {
                                                     graph.client.likePin(loaded.id, !liked)
                                                     liked = !liked
-                                                } catch (e: Exception) {
+                                                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                                     Toast
                                                         .makeText(context, e.message ?: "Could not update the like", Toast.LENGTH_SHORT)
                                                         .show()
@@ -354,7 +359,9 @@ fun PinDetailScreen(
                                                     try {
                                                         graph.client.deletePin(loaded.id)
                                                         onBack()
-                                                    } catch (e: Exception) {
+                                                    } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                                         Toast
                                                             .makeText(context, e.message ?: "Could not delete the pin", Toast.LENGTH_SHORT)
                                                             .show()
@@ -433,7 +440,9 @@ fun PinDetailScreen(
                                                     comments =
                                                         runCatching { graph.client.comments(aggregated) }
                                                             .getOrDefault(comments)
-                                                } catch (e: Exception) {
+                                                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                                     Toast
                                                         .makeText(
                                                             context,
@@ -552,7 +561,9 @@ fun PinDetailScreen(
                         try {
                             graph.client.deletePin(pin!!.id)
                             onBack()
-                        } catch (e: Exception) {
+                        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                             Toast.makeText(context, e.message ?: "Could not delete the pin", Toast.LENGTH_SHORT).show()
                         }
                         deleting = false
@@ -663,6 +674,8 @@ internal fun SaveSheet(
     LaunchedEffect(Unit) {
         try {
             boards = graph.client.boards(graph.session.username)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load your boards"
         }
@@ -675,7 +688,9 @@ internal fun SaveSheet(
             try {
                 graph.client.savePin(target.id, board?.id)
                 onSaved(board?.name ?: "Quick saves")
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 error = e.message ?: "Could not save this pin"
             }
         }
@@ -974,7 +989,9 @@ private fun EditPinSheet(
                             )
                             Toast.makeText(context, "Pin updated", Toast.LENGTH_SHORT).show()
                             onSaved()
-                        } catch (e: Exception) {
+                        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                             error = e.message ?: "Could not save the pin"
                         }
                         saving = false

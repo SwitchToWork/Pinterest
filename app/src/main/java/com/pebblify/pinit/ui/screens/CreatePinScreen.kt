@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.SharedIntoPinit
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.activity.result.contract.ActivityResultContracts
@@ -124,7 +125,9 @@ fun CreatePinScreen(graph: PinitGraph) {
                         val (id, sig) = graph.client.uploadImage(bytes)
                         uploadId = id
                         signature = sig
-                    } catch (e: Exception) {
+                    } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                         error = e.message ?: "Could not upload the photo"
                         pickedUri = null
                     }
@@ -137,6 +140,8 @@ fun CreatePinScreen(graph: PinitGraph) {
         try {
             boards = graph.client.boards(graph.session.username)
             boardId = boards.firstOrNull()?.id.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load your boards"
         }
@@ -397,7 +402,9 @@ fun CreatePinScreen(graph: PinitGraph) {
                             link = ""
                             altText = ""
                             sectionId = null
-                        } catch (e: Exception) {
+                        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                             error = e.message ?: "Could not create the pin"
                         }
                         posting = false

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,6 +42,10 @@ class FeedState<T>(
             items = page.items
             bookmark = page.bookmark
             end = page.bookmark == null || page.items.isEmpty()
+        } catch (e: CancellationException) {
+            // Leaving the screen cancels the load; that is not a failure to show the reader.
+            loading = false
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Something went wrong"
         }
@@ -67,6 +72,9 @@ class FeedState<T>(
             items = items + page.items.filter { key(it) !in known }
             bookmark = page.bookmark
             if (page.bookmark == null || page.items.isEmpty()) end = true
+        } catch (e: CancellationException) {
+            loading = false
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Something went wrong"
         }

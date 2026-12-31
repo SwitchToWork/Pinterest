@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -179,7 +180,9 @@ fun CreateBoardScreen(graph: PinitGraph, onBack: () -> Unit) {
                             graph.client.createBoard(name.trim(), description.trim(), secret)
                             Toast.makeText(context, "Board created", Toast.LENGTH_SHORT).show()
                             onBack()
-                        } catch (e: Exception) {
+                        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                             error = e.message ?: "Could not create the board"
                         }
                         posting = false

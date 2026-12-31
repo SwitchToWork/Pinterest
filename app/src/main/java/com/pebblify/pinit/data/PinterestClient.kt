@@ -926,6 +926,12 @@ class PinterestClient(private val session: PinitSession) {
         return Page(pins.distinctBy { it.id })
     }
 
+    /** The newest pins of a few accounts, one page each, deduplicated — used for local follows. */
+    suspend fun pinsOf(usernames: List<String>): Page<Pin> {
+        val pins = usernames.take(8).flatMap { runCatching { userPins(it).items }.getOrDefault(emptyList()) }
+        return Page(pins.distinctBy { it.id })
+    }
+
     /** The account's notifications feed. */
     suspend fun notifications(bookmark: String? = null): Page<PinitNotification> {
         val options =

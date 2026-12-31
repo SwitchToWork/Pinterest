@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.LocalBoard
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,6 +101,8 @@ fun SavedScreen(
         error = null
         try {
             boards = graph.client.boards(graph.session.username)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load your boards"
         }
@@ -171,7 +174,9 @@ fun SavedScreen(
                                     newName = ""
                                     showCreate = false
                                     reload += 1
-                                } catch (e: Exception) {
+                                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                     error = e.message ?: "Could not create the board"
                                 }
                                 creating = false
@@ -241,6 +246,8 @@ fun BoardScreen(
                     emptyList()
                 }
             state.refresh()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load this board"
             loading = false
@@ -472,7 +479,9 @@ fun BoardScreen(
                                 val made = graph.client.createBoardSection(board!!.id, newName.trim())
                                 if (made != null) sections = sections + made
                                 newName = ""
-                            } catch (e: Exception) {
+                            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                 sectionsError = e.message ?: "Could not add the section"
                             }
                             busy = false
@@ -556,7 +565,9 @@ fun BoardScreen(
                                 Toast.makeText(context, "Board updated", Toast.LENGTH_SHORT).show()
                                 showEdit = false
                                 reload += 1
-                            } catch (e: Exception) {
+                            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                 editError = e.message ?: "Could not save the board"
                             }
                             saving = false
@@ -588,7 +599,9 @@ fun BoardScreen(
                                     graph.client.deleteBoard(boardId)
                                     confirmDelete = false
                                     onBack()
-                                } catch (e: Exception) {
+                                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                                     error = e.message ?: "Could not delete the board"
                                     confirmDelete = false
                                 }

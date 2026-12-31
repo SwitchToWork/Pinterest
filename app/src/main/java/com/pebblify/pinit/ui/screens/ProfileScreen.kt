@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.components.PinGridFor
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import com.pebblify.pinit.ui.pebble.PebbleDim
@@ -105,6 +106,8 @@ fun ProfileScreen(
                 boards = graph.client.boards(me.username)
                 pins.refresh()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load your profile"
         }
@@ -183,6 +186,8 @@ fun UserScreen(
             boards = runCatching { graph.client.boards(loaded.username.ifBlank { username }) }.getOrDefault(emptyList())
             loading = false
             pins.refresh()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load this profile"
             loading = false
@@ -211,7 +216,9 @@ fun UserScreen(
                                         try {
                                             graph.client.followUser(loaded.id, !following)
                                             following = !following
-                                        } catch (_: Exception) {
+                                        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
                                         }
                                         followBusy = false
                                     }

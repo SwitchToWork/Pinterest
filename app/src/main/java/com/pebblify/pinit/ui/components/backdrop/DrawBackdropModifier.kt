@@ -9,6 +9,7 @@
  */
 package com.pebblify.pinit.ui.components.backdrop
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -361,6 +362,8 @@ private class DrawBackdropNode(
         val selfCoordinates = layoutCoordinates ?: return null
         return try {
             sourceCoordinates.localPositionOf(selfCoordinates)
+        } catch (c: CancellationException) {
+            throw c
         } catch (_: Exception) {
             null
         }

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import android.content.Context
 import android.graphics.Bitmap
@@ -98,6 +99,8 @@ fun CollageScreen(graph: PinitGraph, onBack: () -> Unit) {
         try {
             boards = graph.client.boards(graph.session.username)
             boardId = boards.firstOrNull()?.id.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = e.message ?: "Could not load your boards"
         }
@@ -217,7 +220,9 @@ fun CollageScreen(graph: PinitGraph, onBack: () -> Unit) {
                             Toast.makeText(context, "Collage pinned to ${boardName ?: "your board"}", Toast.LENGTH_SHORT).show()
                             slots = listOf(null, null, null, null)
                             title = ""
-                        } catch (e: Exception) {
+                        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                             error = e.message ?: "Could not post the collage"
                         }
                         posting = false
