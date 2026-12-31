@@ -1,5 +1,20 @@
 package com.pebblify.pinit.ui.screens.about
 
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+import com.pebblify.pinit.ui.pebble.PebbleSwitch
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
+import com.pebblify.pinit.ui.PinViewStyle
+import com.pebblify.pinit.ui.NavLabels
+import com.pebblify.pinit.ui.AppIcons
+import com.pebblify.pinit.platform.AppIconController
+import com.pebblify.pinit.PinitGraph
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,79 +114,216 @@ val PINIT_CHANGELOG: List<ChangelogEntry> =
         ),
     )
 
-/** What's new in this build, the way PebbleTube sets it: the mark, the version, then the notes. */
+/**
+ * What changed in this build, with the controls that turn a change on — PebbleTube's own What's
+ * new page: the mark and the headline, big cards, the real switches from the real settings, the
+ * release notes under them, and one big Done at the foot.
+ */
 @Composable
-fun WhatsNewScreen(onBack: () -> Unit) {
+fun WhatsNewScreen(
+    graph: PinitGraph,
+    onBack: () -> Unit,
+    onOpenAccount: () -> Unit = {},
+    onOpenHallOfFame: () -> Unit = {},
+    onOpenFeatureRequests: () -> Unit = {},
+) {
+    val uriHandler = LocalUriHandler.current
+    val iconController = remember { AppIconController(LocalContext.current) }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopBar(title = "What's new", onBack = onBack)
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // The mark and the headline, centred, the way PebbleTube opens the page.
             item {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    val chosen =
+                        remember {
+                            AppIcons.ALL.firstOrNull { it.suffix == iconController.activeSuffix() } ?: AppIcons.ALL.first()
+                        }
                     Box(
                         modifier =
                             Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(pebble.soft),
+                                .size(84.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(colorResource(chosen.colorRes)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                        Icon(
+                            imageVector = PebblifyIcons.BookmarkHeart,
                             contentDescription = "Pinit",
-                            modifier = Modifier.size(64.dp),
+                            tint = Color.White,
+                            modifier = Modifier.size(44.dp),
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(18.dp))
                     Text(
-                        text = "What's new in Pinit",
+                        text = "What's new in Pinit ${BuildConfig.VERSION_NAME}",
                         style = PebbleType.sheetTitle,
                         color = pebble.ink,
                         textAlign = TextAlign.Center,
                     )
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Version ${BuildConfig.VERSION_NAME}",
-                        style = PebbleType.caption,
+                        text = "Everything that arrived in this build, with the switch that turns it on.",
+                        style = PebbleType.body,
                         color = pebble.muted,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
+
+            // The channel this release points at, with its own photo and member count.
+            item {
+                TelegramChannelCard(handle = TELEGRAM_CHANNEL, onJoin = { uriHandler.openUri(TELEGRAM_CHANNEL_URL) })
+            }
+
+            item {
+                WhatsNewOpenCard(
+                    title = "Your account",
+                    body = "Profile photo, name, username, email and the rest of Pinterest's account settings.",
+                    button = "Open",
+                    onClick = onOpenAccount,
+                )
+            }
+
+            item {
+                WhatsNewOpenCard(
+                    title = "Hall of Fame",
+                    body = "The people who helped build Pinit — and the editor behind seven taps on the version line.",
+                    button = "Open",
+                    onClick = onOpenHallOfFame,
+                )
+            }
+
+            item {
+                WhatsNewOpenCard(
+                    title = "Feature requests",
+                    body = "Requests readers sent in, and who asked for them.",
+                    button = "Open requests",
+                    onClick = onOpenFeatureRequests,
+                )
+            }
+
+            // The real switches: creative view, and labels on the navigation bar.
+            item {
+                WhatsNewSwitchRow(
+                    title = "Creative view",
+                    body = "Pins as tilted sticky notes on their own colour, everywhere in the app.",
+                    checked = graph.pinView == PinViewStyle.CREATIVE,
+                    onCheckedChange = {
+                        graph.choosePinView(if (it) PinViewStyle.CREATIVE else PinViewStyle.NORMAL)
+                    },
+                )
+            }
+
+            item {
+                WhatsNewSwitchRow(
+                    title = "Navigation labels",
+                    body = "Show each tab's name under its icon.",
+                    checked = graph.navLabels != NavLabels.NEVER,
+                    onCheckedChange = { graph.chooseNavLabels(if (it) NavLabels.ALWAYS else NavLabels.NEVER) },
+                )
+            }
+
+            // The release notes under the switches.
             items(PINIT_CHANGELOG, key = { it.version }) { entry ->
-                PebbleCard {
-                    Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PebblePill(
-                                text = entry.version,
-                                selected = entry.version == BuildConfig.VERSION_NAME,
-                                onClick = {},
-                            )
-                            Spacer(Modifier.size(10.dp))
-                            Text(
-                                text = entry.title,
-                                style = PebbleType.row,
-                                color = pebble.ink,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        for (point in entry.points) {
-                            Text(
-                                text = "•  $point",
-                                style = PebbleType.body,
-                                color = pebble.muted,
-                                modifier = Modifier.padding(bottom = 4.dp),
-                            )
-                        }
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(PebbleDim.card))
+                            .background(pebble.card)
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PebblePill(
+                            text = entry.version,
+                            selected = entry.version == BuildConfig.VERSION_NAME,
+                            onClick = {},
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = entry.title,
+                            style = PebbleType.row,
+                            color = pebble.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    for (point in entry.points) {
+                        Text(
+                            text = "•  $point",
+                            style = PebbleType.body,
+                            color = pebble.muted,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
                     }
                 }
             }
-            item { Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(8.dp)) }
         }
+
+        // One big action, full width, like PebbleTube's own page ends.
+        PebbleActionButton(
+            text = "Done",
+            leading = PebblifyIcons.Check,
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        )
+    }
+}
+
+/** A new thing and its real switch, sized like PebbleTube's setup card. */
+@Composable
+private fun WhatsNewSwitchRow(
+    title: String,
+    body: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pebble.card)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(text = title, style = PebbleType.row, color = pebble.ink)
+            Text(text = body, style = PebbleType.body, color = pebble.muted)
+        }
+        PebbleSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** A card that says what a page holds and opens it. */
+@Composable
+private fun WhatsNewOpenCard(
+    title: String,
+    body: String,
+    button: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pebble.card)
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(text = title, style = PebbleType.row, color = pebble.ink)
+        Text(text = body, style = PebbleType.body, color = pebble.muted)
+        PebbleActionButton(text = button, onClick = onClick, modifier = Modifier.fillMaxWidth())
     }
 }

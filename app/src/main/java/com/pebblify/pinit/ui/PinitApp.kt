@@ -295,7 +295,13 @@ fun PinitApp() {
                     }
                 }
                 composable(Routes.WHATS_NEW) {
-                    PebblePage { WhatsNewScreen(onBack = { navController.popBackStack() }) 
+                    PebblePage { WhatsNewScreen(
+                        graph = graph,
+                        onBack = { navController.popBackStack() },
+                        onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
+                        onOpenHallOfFame = { navController.navigate(Routes.HALL_OF_FAME) },
+                        onOpenFeatureRequests = { navController.navigate(Routes.FEATURE_REQUESTS) },
+                    ) 
                     }
                 }
                 composable(Routes.HALL_OF_FAME) {
