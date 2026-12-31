@@ -18,6 +18,9 @@ enum class FontChoice {
 enum class NavStyle {
     STANDARD,
     FLOATING,
+
+    /** Pebblify's own bar: a tab-wide indicator that stretches along its travel. */
+    PEBBLIFY,
     ;
 
     companion object {

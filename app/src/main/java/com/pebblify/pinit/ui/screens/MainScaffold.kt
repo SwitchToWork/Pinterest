@@ -30,6 +30,7 @@ import com.pebblify.pinit.ui.components.layout.navigation.PebbleFloatingNavBar
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavBar
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavEntry
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavRail
+import com.pebblify.pinit.ui.components.layout.navigation.PebblifyNavBar
 import com.pebblify.pinit.ui.pebble.PebblePage
 import com.pebblify.pinit.ui.theme.NavigationMotion
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
@@ -133,6 +134,16 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 when (graph.navStyle) {
                     NavStyle.FLOATING -> {
                         PebbleFloatingNavBar(
+                            items = tabs,
+                            selectedIndex = tab,
+                            onSelect = { tab = it },
+                            backdrop = backdrop,
+                            labels = graph.navLabels,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
+                    NavStyle.PEBBLIFY -> {
+                        PebblifyNavBar(
                             items = tabs,
                             selectedIndex = tab,
                             onSelect = { tab = it },

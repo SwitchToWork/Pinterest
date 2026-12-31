@@ -1,5 +1,10 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.layout.navigationBars
@@ -222,7 +227,9 @@ internal fun PebbleTabRow(
                     // Lifted, the pill swells a few dp past its slot and brightens, as if it rose
                     // off the bar.
                     val grow = lift * 3.dp.toPx()
-                    val insetX = 3.dp.toPx()
+                    // No side inset: the pill covers the tab's whole slot, with no unfocused strip
+                    // at its edge.
+                    val insetX = 0f
                     val insetY = 2.dp.toPx()
                     drawRoundRect(
                         color = pal.soft.copy(alpha = (pal.soft.alpha * (1f + 0.7f * lift)).coerceAtMost(1f)),
@@ -405,6 +412,140 @@ fun PebbleFloatingNavBar(
             modifier = Modifier.fillMaxSize(),
             iconSize = 21.dp,
         )
+    }
+}
+
+// Pebblify's own numbers: the indicator travels on a lightly damped spring, draws out along its
+// travel by 16% and takes half of that back out of its height while it is moving.
+private val PebblifySpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
+private const val PEBBLIFY_STRETCH = 0.16f
+private const val PEBBLIFY_SQUASH = 0.5f
+private val PEBBLIFY_GAP = 6.dp
+
+/**
+ * Pebblify's navigation bar: a frosted pill holding the tabs with a small gap between them, and
+ * its selection indicator is exactly a tab wide — it slides between the tabs and stretches along
+ * its travel while it is still on the way, then gathers itself back at the mark.
+ */
+@Composable
+fun PebblifyNavBar(
+    items: List<PebbleNavEntry>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    backdrop: LayerBackdrop? = null,
+    labels: NavLabels = NavLabels.ALWAYS,
+    shape: Shape = RoundedCornerShape(PebbleDim.pill),
+) {
+    val pal = pebble
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val currentSelected by rememberUpdatedState(selectedIndex)
+    val pick by rememberUpdatedState(onSelect)
+
+    var rowSize by remember { mutableStateOf(IntSize.Zero) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var lastHovered by remember { mutableIntStateOf(selectedIndex) }
+    val gapPx = with(density) { PEBBLIFY_GAP.toPx() }
+    val n = items.size
+    // With weight(1f) and spacedBy(gap): tabWidth = (row - gap*(n-1)) / n, step = (row + gap) / n
+    val tabWidthPx = if (rowSize.width > 0 && n > 0) (rowSize.width - gapPx * (n - 1)) / n else 0f
+    val tabStepPx = if (rowSize.width > 0 && n > 0) (rowSize.width + gapPx) / n else 0f
+    val targetPx = selectedIndex * tabStepPx + dragOffset
+    val animatedOffset by animateFloatAsState(targetPx, PebblifySpring, label = "pebblifyIndicator")
+    val lag = if (tabStepPx > 0f) (abs(targetPx - animatedOffset) / tabStepPx).coerceIn(0f, 1f) else 0f
+
+    LaunchedEffect(selectedIndex) {
+        dragOffset = 0f
+        lastHovered = selectedIndex
+    }
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = PebbleDim.gutter, vertical = 8.dp)
+                .height(54.dp)
+                .pebbleGlass(
+                    backdrop = backdrop,
+                    shape = shape,
+                    tint = glassTint(pal),
+                    border = pal.hair.copy(alpha = 0.9f),
+                ).padding(horizontal = 6.dp),
+    ) {
+        if (tabWidthPx > 0f) {
+            Box(
+                modifier =
+                    Modifier
+                        .width(with(density) { tabWidthPx.toDp() })
+                        .height(with(density) { rowSize.height.toDp() })
+                        .graphicsLayer {
+                            translationX = animatedOffset
+                            // Around its own centre, so it draws out both ways rather than growing
+                            // a tail off one edge.
+                            scaleX = 1f + lag * PEBBLIFY_STRETCH
+                            scaleY = 1f - lag * PEBBLIFY_STRETCH * PEBBLIFY_SQUASH
+                        }.clip(shape)
+                        .background(pal.accent.copy(alpha = 0.16f)),
+            )
+        }
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { rowSize = it }
+                    .pointerInput(items.size) {
+                        if (items.isEmpty()) return@pointerInput
+                        var total = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragCancel = { dragOffset = 0f },
+                            onDragEnd = {
+                                if (tabStepPx > 0f) {
+                                    val ratio = total / tabStepPx
+                                    val shift =
+                                        when {
+                                            ratio > 0.35f -> max(1, ratio.roundToInt())
+                                            ratio < -0.35f -> min(-1, ratio.roundToInt())
+                                            else -> 0
+                                        }
+                                    val target = (currentSelected + shift).coerceIn(0, items.lastIndex)
+                                    dragOffset = 0f
+                                    if (target != currentSelected) pick.value(target)
+                                }
+                            },
+                            onHorizontalDrag = { change, delta ->
+                                change.consume()
+                                total += delta
+                                dragOffset =
+                                    (dragOffset + delta).coerceIn(
+                                        -currentSelected * tabStepPx,
+                                        (items.lastIndex - currentSelected) * tabStepPx,
+                                    )
+                                val over = (currentSelected + (dragOffset / tabStepPx).roundToInt())
+                                    .coerceIn(0, items.lastIndex)
+                                if (over != lastHovered) {
+                                    lastHovered = over
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            },
+                        )
+                    },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PEBBLIFY_GAP),
+        ) {
+            items.forEachIndexed { index, entry ->
+                PebbleTabItem(
+                    entry = entry,
+                    hot = index == selectedIndex,
+                    showsLabel = labels.shows(index == selectedIndex),
+                    iconSize = 22.dp,
+                    itemHeight = 42.dp,
+                    onClick = { onSelect(index) },
+                )
+            }
+        }
     }
 }
 

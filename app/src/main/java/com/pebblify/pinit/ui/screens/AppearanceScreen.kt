@@ -115,6 +115,13 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> 
                 NavStyleRow("Standard", "Pebble's slab with a pill per tab", NavStyle.STANDARD, graph)
                 PebbleDivider(startInset = 18.dp)
                 NavStyleRow("Floating", "A smaller pill floating above the page", NavStyle.FLOATING, graph)
+                PebbleDivider(startInset = 18.dp)
+                NavStyleRow(
+                    "Pebblify",
+                    "A tab-wide indicator that stretches as it travels",
+                    NavStyle.PEBBLIFY,
+                    graph,
+                )
             }
 
             Spacer(Modifier.height(14.dp))
