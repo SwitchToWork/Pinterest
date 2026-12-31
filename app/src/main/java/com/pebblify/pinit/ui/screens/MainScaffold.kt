@@ -1,5 +1,9 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +27,7 @@ import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavBar
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavEntry
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavRail
 import com.pebblify.pinit.ui.pebble.PebblePage
+import com.pebblify.pinit.ui.theme.NavigationMotion
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 import com.pebblify.pinit.ui.pebble.pebbleBackdropSource
 import com.pebblify.pinit.ui.pebble.rememberPebbleBackdrop
@@ -51,8 +56,8 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
 
     @Composable
-    fun TabContent() {
-        when (tab) {
+    fun TabContent(current: Int) {
+        when (current) {
             0 -> {
                 HomeScreen(
                     graph = graph,
@@ -106,13 +111,13 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                     labels = graph.navLabels,
                 )
                 Box(modifier = Modifier.weight(1f).fillMaxHeight().pebbleBackdropSource(backdrop)) {
-                    TabContent()
+                    TabSwitcher(tab) { TabContent(it) }
                 }
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth().pebbleBackdropSource(backdrop)) {
-                    TabContent()
+                    TabSwitcher(tab) { TabContent(it) }
                 }
                 when (graph.navStyle) {
                     NavStyle.FLOATING -> {
@@ -136,5 +141,25 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 }
             }
         }
+    }
+}
+
+/**
+ * PebbleTube's fade-through between top-level tabs: the tab leaving fades out in the first
+ * 30% of the 300 ms, and the one arriving comes in over the rest.
+ */
+@Composable
+private fun TabSwitcher(
+    tab: Int,
+    content: @Composable (Int) -> Unit,
+) {
+    AnimatedContent(
+        targetState = tab,
+        transitionSpec = {
+            fadeIn(NavigationMotion.TabFadeIn) togetherWith fadeOut(NavigationMotion.TabFadeOut)
+        },
+        label = "tab",
+    ) { current ->
+        content(current)
     }
 }

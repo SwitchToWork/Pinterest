@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -39,6 +42,7 @@ import com.pebblify.pinit.ui.screens.about.WhatsNewScreen
 import com.pebblify.pinit.ui.screens.SettingsScreen
 import com.pebblify.pinit.ui.screens.UserScreen
 import com.pebblify.pinit.ui.theme.PinitTheme
+import com.pebblify.pinit.ui.theme.NavigationMotion
 import com.pebblify.pinit.ui.theme.PebbleFontFamily
 import com.pebblify.pinit.ui.theme.ThemeMode
 import com.pebblify.pinit.ui.pebble.pebble
@@ -102,6 +106,25 @@ fun PinitApp() {
             NavHost(
                 navController = navController,
                 startDestination = if (graph.loggedIn) Routes.MAIN else Routes.LOGIN,
+                // PebbleTube's page motion: a page slides in over the one it came from, which
+                // drifts a quarter of the way out underneath; going back is the same slide in
+                // reverse. Critically damped, about 250 ms — never a shrink to the middle.
+                enterTransition = {
+                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, NavigationMotion.PageSlide)
+                },
+                exitTransition = {
+                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, NavigationMotion.PageSlide) {
+                        it / UNDERNEATH_SHARE
+                    }
+                },
+                popEnterTransition = {
+                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, NavigationMotion.PageSlide) {
+                        it / UNDERNEATH_SHARE
+                    }
+                },
+                popExitTransition = {
+                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, NavigationMotion.PageSlide)
+                },
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
@@ -197,3 +220,6 @@ private tailrec fun Context.findActivity(): Activity? =
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
+
+/** How much of the page underneath stays in place while a page slides over it: a quarter. */
+private const val UNDERNEATH_SHARE = 4
