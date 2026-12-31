@@ -1,0 +1,240 @@
+package com.pebblify.pinit.ui.screens
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.pebblify.pinit.PinitGraph
+import com.pebblify.pinit.data.Board
+import com.pebblify.pinit.data.Pin
+import com.pebblify.pinit.ui.FeedState
+import com.pebblify.pinit.ui.components.BoardCard
+import com.pebblify.pinit.ui.components.EmptyBox
+import com.pebblify.pinit.ui.components.ErrorBox
+import com.pebblify.pinit.ui.components.FeedFooter
+import com.pebblify.pinit.ui.components.LoadingBox
+import com.pebblify.pinit.ui.components.PinGrid
+import com.pebblify.pinit.ui.components.PinitTopBar
+import com.pebblify.pinit.ui.theme.PebbleType
+import com.pebblify.pinit.ui.theme.pebble
+import kotlinx.coroutines.launch
+
+/** The account's own boards, and the way to start a new one. */
+@Composable
+fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin) -> Unit) {
+    var boards by remember { mutableStateOf(listOf<Board>()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    var showCreate by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(reload) {
+        loading = true
+        error = null
+        try {
+            boards = graph.client.boards(graph.session.username)
+        } catch (e: Exception) {
+            error = e.message ?: "Could not load your boards"
+        }
+        loading = false
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Saved",
+                style = PebbleType.title,
+                color = pebble.ink,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { showCreate = true }) {
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = "New board", tint = pebble.ink)
+            }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                loading && boards.isEmpty() -> LoadingBox()
+                error != null && boards.isEmpty() -> ErrorBox(error.orEmpty(), { reload += 1 })
+                boards.isEmpty() -> {
+                    EmptyBox(
+                        title = "No boards yet",
+                        message = "Tap + to start a board. Pins you save go into boards.",
+                    )
+                }
+                else -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
+                    ) {
+                        items(boards, key = { it.id }) { board ->
+                            BoardCard(
+                                board = board,
+                                onClick = { onOpenBoard(board) },
+                                modifier = Modifier.padding(5.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreate) {
+        AlertDialog(
+            onDismissRequest = { showCreate = false },
+            title = { Text(text = "New board", style = PebbleType.sheetTitle) },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    placeholder = { Text(text = "Board name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val name = newName.trim()
+                        if (name.isNotEmpty() && !creating) {
+                            creating = true
+                            scope.launch {
+                                try {
+                                    graph.client.createBoard(name)
+                                    newName = ""
+                                    showCreate = false
+                                    reload += 1
+                                } catch (e: Exception) {
+                                    error = e.message ?: "Could not create the board"
+                                }
+                                creating = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(text = "Create")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreate = false }) { Text(text = "Cancel") }
+            },
+        )
+    }
+}
+
+/** One board: its name, then every pin on it. */
+@Composable
+fun BoardScreen(
+    graph: PinitGraph,
+    username: String,
+    slug: String,
+    onBack: () -> Unit,
+    onOpenPin: (String) -> Unit,
+) {
+    var board by remember { mutableStateOf<Board?>(null) }
+    var boardId by remember { mutableStateOf("") }
+    var boardUrl by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var reload by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.boardPins(boardId, boardUrl, bookmark) } }
+
+    LaunchedEffect(username, slug, reload) {
+        loading = true
+        error = null
+        try {
+            val loaded = graph.client.board(username, slug)
+            board = loaded
+            boardId = loaded.id
+            boardUrl = "/$username/$slug/"
+            loading = false
+            state.refresh()
+        } catch (e: Exception) {
+            error = e.message ?: "Could not load this board"
+            loading = false
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        PinitTopBar(title = board?.name ?: "Board", onBack = onBack)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val loaded = board
+            when {
+                loaded == null && error != null -> ErrorBox(error.orEmpty(), { reload += 1 })
+                loaded == null -> LoadingBox()
+                else -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                            if (loaded.description.isNotBlank()) {
+                                Text(
+                                    text = loaded.description,
+                                    style = PebbleType.body,
+                                    color = pebble.muted,
+                                )
+                            }
+                            Text(
+                                text = "${loaded.pinCount} pins · @${loaded.ownerUsername}",
+                                style = PebbleType.caption,
+                                color = pebble.muted,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            when {
+                                state.items.isEmpty() && state.error != null -> {
+                                    ErrorBox(state.error.orEmpty(), { scope.launch { state.refresh() } })
+                                }
+                                state.items.isEmpty() && state.loading -> LoadingBox()
+                                state.items.isEmpty() -> EmptyBox("This board is empty", "Save a pin to it and it shows up here.")
+                                else -> {
+                                    PinGrid(
+                                        pins = state.items,
+                                        onOpen = { onOpenPin(it.id) },
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                                        footer = { FeedFooter(state = state, scope = scope) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

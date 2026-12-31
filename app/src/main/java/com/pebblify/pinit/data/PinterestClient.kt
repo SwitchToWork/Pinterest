@@ -1,0 +1,433 @@
+package com.pebblify.pinit.data
+
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+/** A Pinterest call that did not come back with data, with the reason to show. */
+class PinitException(message: String) : Exception(message)
+
+/**
+ * The Pinterest web client's own resource API, spoken from the app.
+ *
+ * Every call is `GET|POST https://www.pinterest.com/resource/<Name>/<action>/`
+ * with a `data` parameter holding `{options, context}`. The session lives in
+ * cookies (see [PinitSession]); the `x-csrftoken` header mirrors the
+ * `csrftoken` cookie, and the web client's own headers ride along so the
+ * requests look like the page they would have come from.
+ */
+class PinterestClient(private val session: PinitSession) {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
+
+    private val http: OkHttpClient =
+        OkHttpClient
+            .Builder()
+            .addInterceptor { chain ->
+                val original = chain.request()
+                val builder =
+                    original
+                        .newBuilder()
+                        .header("User-Agent", USER_AGENT)
+                        .header("Accept", "application/json, text/javascript, */*, q=0.01")
+                        .header("Accept-Language", "en-US,en;q=0.9")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .header("X-Pinterest-AppState", "active")
+                        .header("X-Pinterest-PWS-Handler", "www/index.js")
+                        .header("X-App-Version", session.appVersion)
+                        .header("Referer", "https://www.pinterest.com/")
+                        .header("Origin", "https://www.pinterest.com")
+                val cookie = session.jar.header()
+                if (cookie.isNotEmpty()) builder.header("Cookie", cookie)
+                val csrf = session.csrf()
+                if (csrf.isNotEmpty()) builder.header("X-CSRFToken", csrf)
+                val response = chain.proceed(builder.build())
+                session.jar.capture(response.headers("Set-Cookie"))
+                response
+            }.connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+
+    /**
+     * Loads the Pinterest home page once so the session gets its `csrftoken`
+     * cookie, and reads the live app version hash out of the page.
+     */
+    suspend fun bootstrap() =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val request =
+                    Request
+                        .Builder()
+                        .url("https://www.pinterest.com/")
+                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                        .build()
+                http.newCall(request).execute().use { response ->
+                    val html = response.body?.string().orEmpty()
+                    Regex("\"appVersion\"\\s*:\\s*\"([^\"]+)\"")
+                        .find(html)
+                        ?.groupValues
+                        ?.getOrNull(1)
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { session.appVersion = it }
+                }
+            }
+            session.persistCookies()
+        }
+
+    // ---------------------------------------------------------------- feeds
+
+    suspend fun homeFeed(bookmark: String? = null): Page<Pin> {
+        val options =
+            buildJsonObject {
+                put("field_set_key", "hf_grid")
+                put("in_nux", false)
+                put("in_news_hub", false)
+                put("static_feed", false)
+                put("page_size", 25)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val response = resource("UserHomefeedResource", "get", options, "/")
+        return Page(pinsFrom(response["data"]), response.bookmark())
+    }
+
+    suspend fun searchPins(query: String, bookmark: String? = null): Page<Pin> {
+        val options =
+            buildJsonObject {
+                put("query", query)
+                put("scope", "pins")
+                put("rs", "typed")
+                put("page_size", 25)
+                put("appliedProductFilters", "---")
+                put("auto_correction_disabled", false)
+                put("filter_genai", false)
+                put("static_feed", false)
+                put("seoDrawerEnabled", false)
+                put("domains", null)
+                put("filters", null)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val sourceUrl = "/search/pins/?q=${URLEncoder.encode(query, "UTF-8")}&rs=typed"
+        val response = resource("BaseSearchResource", "get", options, sourceUrl, post = bookmark != null)
+        return Page(pinsFrom(response["data"]), response.bookmark())
+    }
+
+    suspend fun searchBoards(query: String, bookmark: String? = null): Page<Board> {
+        val options =
+            buildJsonObject {
+                put("query", query)
+                put("scope", "boards")
+                put("rs", "typed")
+                put("page_size", 25)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val sourceUrl = "/search/boards/?q=${URLEncoder.encode(query, "UTF-8")}&rs=typed"
+        val response = resource("BaseSearchResource", "get", options, sourceUrl, post = bookmark != null)
+        return Page(boardsFrom(response["data"]), response.bookmark())
+    }
+
+    suspend fun searchUsers(query: String, bookmark: String? = null): Page<User> {
+        val options =
+            buildJsonObject {
+                put("query", query)
+                put("scope", "users")
+                put("rs", "typed")
+                put("page_size", 25)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val sourceUrl = "/search/users/?q=${URLEncoder.encode(query, "UTF-8")}&rs=typed"
+        val response = resource("BaseSearchResource", "get", options, sourceUrl, post = bookmark != null)
+        return Page(usersFrom(response["data"]), response.bookmark())
+    }
+
+    /** Search-box suggestions for a half-typed query. */
+    suspend fun typeahead(term: String): List<String> {
+        val options =
+            buildJsonObject {
+                put("term", term)
+                put("pin_scope", "pins")
+                put("autocomplete_request_surface", 0)
+            }
+        val response = resource("AdvancedTypeaheadResource", "get", options, "/")
+        val data = response["data"] as? JsonObject ?: return emptyList()
+        val out = mutableListOf<String>()
+        for (key in listOf("suggested_queries", "typeahead_queries")) {
+            data.arr(key)?.forEach { element ->
+                (element as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let(out::add)
+            }
+        }
+        return out.distinct().take(8)
+    }
+
+    // ----------------------------------------------------------------- pins
+
+    suspend fun pin(id: String): Pin {
+        val options =
+            buildJsonObject {
+                put("id", id)
+                put("field_set_key", "auth_web_main_pin")
+                put("add_fields", "pin.gen_ai_topics")
+                put("noCache", true)
+                put("fetch_visual_search_objects", false)
+                put("get_page_metadata", false)
+            }
+        val response = resource("PinResource", "get", options, "/pin/$id/")
+        val data = response["data"] as? JsonObject ?: throw PinitException("This pin could not be loaded")
+        return parsePin(data) ?: throw PinitException("This pin has no image to show")
+    }
+
+    /** The "More like this" pins under a closeup. */
+    suspend fun related(pinId: String, bookmark: String? = null): Page<Pin> {
+        val options =
+            buildJsonObject {
+                put("pin_id", pinId)
+                put("page_size", 25)
+                put("source", "pin")
+                put("top_level_source", "feed_home")
+                put("top_level_source_depth", 3)
+                put("is_pdp", false)
+                put("additional_fields", buildJsonArray { add(JsonPrimitive("pin.gen_ai_topics")) })
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val response = resource("RelatedModulesResource", "get", options, "/pin/$pinId/", post = bookmark != null)
+        val modules = response["data"] as? JsonArray ?: return Page(emptyList())
+        val pins = mutableListOf<Pin>()
+        for (element in modules) {
+            val module = element as? JsonObject ?: continue
+            val items = module.arr("items")
+            if (items != null) {
+                for (item in items) {
+                    (item as? JsonObject)?.let(::parsePin)?.let(pins::add)
+                }
+            } else {
+                parsePin(module)?.let(pins::add)
+            }
+        }
+        return Page(pins.distinctBy { it.id }, response.bookmark())
+    }
+
+    suspend fun comments(aggregatedPinId: String): List<Comment> {
+        val options =
+            buildJsonObject {
+                put("aggregated_pin_id", aggregatedPinId)
+                put("page_size", 25)
+                put("is_reversed", false)
+            }
+        val response = resource("UnifiedCommentsResource", "get", options, "/")
+        val items = response["data"] as? JsonArray ?: return emptyList()
+        return items.mapNotNull { (it as? JsonObject)?.let(::parseComment) }
+    }
+
+    suspend fun addComment(pinId: String, aggregatedPinId: String, text: String) {
+        val options =
+            buildJsonObject {
+                put("force", true)
+                put("objectId", aggregatedPinId)
+                put("pinId", pinId)
+                put("tags", buildJsonArray { })
+                put("text", text)
+            }
+        resource("AggregatedCommentResource", "create", options, "/pin/$pinId/", post = true)
+    }
+
+    /** Saves (repins) a pin to one of the account's boards, or to Quick saves when [boardId] is null. */
+    suspend fun savePin(pinId: String, boardId: String?) {
+        val options =
+            buildJsonObject {
+                put("pin_id", pinId)
+                if (boardId != null) put("board_id", boardId)
+            }
+        resource("RepinResource", "create", options, "/", post = true)
+    }
+
+    // --------------------------------------------------------------- boards
+
+    suspend fun boards(username: String): List<Board> {
+        val options =
+            buildJsonObject {
+                put("page_size", 25)
+                put("privacy_filter", "all")
+                put("sort", "last_pinned_to")
+                put("username", username)
+            }
+        val response = resource("BoardsResource", "get", options, "/$username/_boards/")
+        return boardsFrom(response["data"])
+    }
+
+    suspend fun board(username: String, slug: String): Board {
+        val options =
+            buildJsonObject {
+                put("username", username)
+                put("slug", slug)
+                put("field_set_key", "detailed")
+            }
+        val response = resource("BoardResource", "get", options, "/$username/$slug/")
+        val data = response["data"] as? JsonObject ?: throw PinitException("This board could not be loaded")
+        return parseBoard(data) ?: throw PinitException("This board could not be loaded")
+    }
+
+    suspend fun boardPins(boardId: String, boardUrl: String, bookmark: String? = null): Page<Pin> {
+        val options =
+            buildJsonObject {
+                put("board_id", boardId)
+                put("board_url", boardUrl)
+                put("currentFilter", -1)
+                put("field_set_key", "react_grid_pin")
+                put("filter_section_pins", false)
+                put("sort", "default")
+                put("layout", "default")
+                put("page_size", 25)
+                put("redux_normalize_feed", true)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val response = resource("BoardFeedResource", "get", options, boardUrl)
+        return Page(pinsFrom(response["data"]), response.bookmark())
+    }
+
+    suspend fun createBoard(name: String, description: String = ""): Board {
+        val options =
+            buildJsonObject {
+                put("name", name)
+                put("description", description)
+                put("privacy", "public")
+                put("collab_board_email", true)
+                put("aux_data", buildJsonObject { put("source", "board_picker") })
+            }
+        val response = resource("BoardResource", "create", options, "/pin-creation-tool/", post = true)
+        val data = response["data"] as? JsonObject ?: throw PinitException("The board could not be created")
+        return parseBoard(data) ?: throw PinitException("The board could not be created")
+    }
+
+    // ---------------------------------------------------------------- users
+
+    suspend fun user(username: String): User {
+        val options =
+            buildJsonObject {
+                put("username", username)
+                put("field_set_key", "profile")
+            }
+        val response = resource("UserResource", "get", options, "/$username/")
+        val data = response["data"] as? JsonObject ?: throw PinitException("This profile could not be loaded")
+        return parseUser(data)
+    }
+
+    /** The signed-in account, read through the `/v3/users/me/` proxy. */
+    suspend fun me(): User {
+        val options =
+            buildJsonObject {
+                put("url", "/v3/users/me/")
+                put(
+                    "data",
+                    buildJsonObject {
+                        put(
+                            "fields",
+                            buildJsonArray {
+                                add(JsonPrimitive("user.id"))
+                                add(JsonPrimitive("user.username"))
+                                add(JsonPrimitive("user.full_name"))
+                                add(JsonPrimitive("user.image_xlarge_url"))
+                                add(JsonPrimitive("user.pin_count"))
+                            },
+                        )
+                    },
+                )
+            }
+        val root = envelope("ApiResource", "get", options, "/", post = false)
+        val fromContext = root["client_context"]?.jsonObject?.get("user")?.jsonObject
+        if (fromContext != null) return parseUser(fromContext)
+        val data = root.resourceResponse()?.get("data") as? JsonObject ?: throw PinitException("Not signed in")
+        return parseUser(data)
+    }
+
+    // ------------------------------------------------------------- plumbing
+
+    private suspend fun resource(
+        name: String,
+        action: String,
+        options: JsonObject,
+        sourceUrl: String,
+        post: Boolean = false,
+    ): JsonObject {
+        val root = envelope(name, action, options, sourceUrl, post)
+        return root.resourceResponse() ?: throw PinitException("Pinterest sent an answer Pinit could not read")
+    }
+
+    private suspend fun envelope(
+        name: String,
+        action: String,
+        options: JsonObject,
+        sourceUrl: String,
+        post: Boolean,
+    ): JsonObject =
+        withContext(Dispatchers.IO) {
+            val data =
+                buildJsonObject {
+                    put("options", options)
+                    put("context", buildJsonObject { })
+                }.toString()
+            val endpoint = "https://www.pinterest.com/resource/$name/$action/"
+            val request =
+                if (post) {
+                    Request
+                        .Builder()
+                        .url(endpoint)
+                        .post(FormBody.Builder().add("source_url", sourceUrl).add("data", data).build())
+                        .header("X-Pinterest-Source-Url", sourceUrl)
+                        .build()
+                } else {
+                    val url =
+                        endpoint
+                            .toHttpUrl()
+                            .newBuilder()
+                            .addQueryParameter("source_url", sourceUrl)
+                            .addQueryParameter("data", data)
+                            .addQueryParameter("_", System.currentTimeMillis().toString())
+                            .build()
+                    Request
+                        .Builder()
+                        .url(url)
+                        .header("X-Pinterest-Source-Url", sourceUrl)
+                        .build()
+                }
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw PinitException("Pinterest answered ${response.code}")
+                val root =
+                    runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                        ?: throw PinitException("Pinterest sent a response Pinit could not read")
+                val resourceResponse = root.resourceResponse()
+                val status = resourceResponse?.get("status")?.let { (it as? JsonPrimitive)?.contentOrNull }
+                if (status != null && status != "success") {
+                    val message = (resourceResponse["message"] as? JsonPrimitive)?.contentOrNull
+                    throw PinitException(message?.takeIf { it.isNotBlank() } ?: "Pinterest refused the request")
+                }
+                if (resourceResponse == null) {
+                    val message = (root["message"] as? JsonPrimitive)?.contentOrNull
+                    throw PinitException(message?.takeIf { it.isNotBlank() } ?: "Pinterest sent no data")
+                }
+                root
+            }
+        }
+
+    companion object {
+        /** Chrome on Windows, the same identity the captured web client uses. */
+        const val USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+    }
+}
