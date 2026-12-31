@@ -31,6 +31,17 @@ enum class NavStyle {
     }
 }
 
+/** How a pin is drawn in the feed: the usual card, or the creative sticky-note card. */
+enum class PinViewStyle {
+    NORMAL,
+    CREATIVE,
+    ;
+
+    companion object {
+        fun fromName(raw: String?): PinViewStyle = entries.firstOrNull { it.name == raw } ?: NORMAL
+    }
+}
+
 /** Whether a tab draws its name. */
 enum class NavLabels {
     ALWAYS,

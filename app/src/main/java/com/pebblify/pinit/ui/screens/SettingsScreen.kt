@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.PinViewStyle
 import com.pebblify.pinit.ui.HomeFeedCache
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +71,22 @@ fun SettingsScreen(
                         "${graph.navLabels.name.lowercase().replaceFirstChar { it.uppercase() }} labels",
                 icon = PebblifyIcons.Grid,
                 onClick = onOpenAppearance,
+            ),
+            SettingEntry(
+                group = "Appearance",
+                title = "Creative mode",
+                subtitle =
+                    if (graph.pinView == PinViewStyle.CREATIVE) {
+                        "On · pins as tilted sticky notes"
+                    } else {
+                        "Off · pins as cards"
+                    },
+                icon = PebblifyIcons.AutoAwesomeMosaic,
+                onClick = {
+                    graph.choosePinView(
+                        if (graph.pinView == PinViewStyle.CREATIVE) PinViewStyle.NORMAL else PinViewStyle.CREATIVE,
+                    )
+                },
             ),
             SettingEntry(
                 group = "Appearance",

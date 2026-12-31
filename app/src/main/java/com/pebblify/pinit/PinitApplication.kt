@@ -1,5 +1,6 @@
 package com.pebblify.pinit
 
+import com.pebblify.pinit.ui.PinViewStyle
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -36,6 +37,10 @@ class PinitGraph(context: Context) {
         private set
 
     var navLabels by mutableStateOf(NavLabels.fromName(prefs.getString(KEY_NAV_LABELS, null)))
+        private set
+
+    /** Creative mode: pins drawn as tilted sticky notes instead of the usual cards. */
+    var pinView by mutableStateOf(PinViewStyle.fromName(prefs.getString(KEY_PIN_VIEW, null)))
         private set
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
@@ -75,11 +80,17 @@ class PinitGraph(context: Context) {
         prefs.edit().putString(KEY_NAV_LABELS, labels.name).apply()
     }
 
+    fun choosePinView(style: PinViewStyle) {
+        pinView = style
+        prefs.edit().putString(KEY_PIN_VIEW, style.name).apply()
+    }
+
     private companion object {
         const val KEY_THEME = "theme"
         const val KEY_FONT = "font"
         const val KEY_NAV_STYLE = "nav_style"
         const val KEY_NAV_LABELS = "nav_labels"
+        const val KEY_PIN_VIEW = "pin_view"
         const val KEY_RECENT = "recent_searches"
     }
 }

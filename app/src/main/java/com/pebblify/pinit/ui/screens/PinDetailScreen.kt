@@ -571,7 +571,7 @@ private fun CommentRow(comment: Comment, onDelete: (() -> Unit)? = null) {
 /** The board picker: every board of the signed-in account, plus Quick saves. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SaveSheet(
+internal fun SaveSheet(
     graph: PinitGraph,
     pin: Pin?,
     onDismiss: () -> Unit,

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.PinViewStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -141,6 +142,23 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> 
             }
 
             Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Pin view") {
+                PinViewRow(
+                    "Normal",
+                    "Pins as two columns of cards",
+                    PinViewStyle.NORMAL,
+                    graph,
+                )
+                PebbleDivider(startInset = 18.dp)
+                PinViewRow(
+                    "Creative",
+                    "Pins as tilted sticky notes with tape",
+                    PinViewStyle.CREATIVE,
+                    graph,
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
             PebbleGroup(header = "Shapes") {
                 PebbleNavRow(
                     title = "Shape library",
@@ -238,5 +256,26 @@ private fun NavLabelsRow(name: String, labels: NavLabels, graph: PinitGraph) {
             }
         },
         onClick = { graph.chooseNavLabels(labels) },
+    )
+}
+
+/** One pin-view option: a check on the chosen one, a tap to choose it. */
+@Composable
+private fun PinViewRow(label: String, detail: String, style: PinViewStyle, graph: PinitGraph) {
+    val on = graph.pinView == style
+    PebbleNavRow(
+        title = label,
+        subtitle = detail,
+        trailing = {
+            if (on) {
+                Icon(
+                    imageVector = PebblifyIcons.Check,
+                    contentDescription = "Chosen",
+                    tint = pebble.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        onClick = { graph.choosePinView(style) },
     )
 }

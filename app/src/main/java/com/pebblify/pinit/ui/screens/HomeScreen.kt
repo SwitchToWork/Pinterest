@@ -1,5 +1,13 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import com.pebblify.pinit.ui.pebble.PebbleSheetHeader
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.components.CreativePinGrid
+import com.pebblify.pinit.ui.PinViewStyle
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.pebblify.pinit.ui.HomeFeedCache
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
@@ -72,9 +80,12 @@ fun HomeScreen(
                     .also { HomeFeedCache.state = it }
         }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val freshGridState = rememberLazyStaggeredGridState()
     val gridState = remember { HomeFeedCache.scroll ?: freshGridState.also { HomeFeedCache.scroll = it } }
     var topic by remember { mutableIntStateOf(HomeFeedCache.topic) }
+    var showViewSheet by remember { mutableStateOf(false) }
+    var saveTarget by remember { mutableStateOf<Pin?>(null) }
 
     LaunchedEffect(Unit) {
         if (!state.started) state.refresh()
@@ -88,6 +99,13 @@ fun HomeScreen(
             PebbleTopAppBar(
                 title = "Pinit",
                 actions = {
+                    IconButton(onClick = { showViewSheet = true }) {
+                        Icon(
+                            imageVector = PebblifyIcons.Grid,
+                            contentDescription = "View",
+                            tint = pebble.muted,
+                        )
+                    }
                     IconButton(onClick = onOpenActivity) {
                         Icon(
                             imageVector = PebblifyIcons.CircleNotifications,
@@ -155,23 +173,99 @@ fun HomeScreen(
                     // The grid fills the screen and pads its first row by the header's height, so
                     // pins slide under the header (and clear it when it scrolls away) instead of
                     // stopping at a hard edge below it.
-                    PinGrid(
-                        pins = state.items,
-                        onOpen = onOpenPin,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding =
-                            PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = topPadding,
-                                // The bar floats over the page, so the last row needs room to clear it.
-                                bottom = 8.dp + LocalNavClearance.current,
-                            ),
-                        footer = { FeedFooter(state = state, scope = scope) },
-                        state = gridState,
-                    )
+                    val padding =
+                        PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = topPadding,
+                            // The bar floats over the page, so the last row needs room to clear it.
+                            bottom = 8.dp + LocalNavClearance.current,
+                        )
+                    if (graph.pinView == PinViewStyle.CREATIVE) {
+                        CreativePinGrid(
+                            pins = state.items,
+                            onOpen = onOpenPin,
+                            onSave = { saveTarget = it },
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = padding,
+                            footer = { FeedFooter(state = state, scope = scope) },
+                            state = gridState,
+                        )
+                    } else {
+                        PinGrid(
+                            pins = state.items,
+                            onOpen = onOpenPin,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = padding,
+                            footer = { FeedFooter(state = state, scope = scope) },
+                            state = gridState,
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    if (showViewSheet) {
+        ViewSheet(
+            current = graph.pinView,
+            onPick = {
+                graph.choosePinView(it)
+                showViewSheet = false
+            },
+            onDismiss = { showViewSheet = false },
+        )
+    }
+
+    if (saveTarget != null) {
+        SaveSheet(
+            graph = graph,
+            pin = saveTarget,
+            onDismiss = { saveTarget = null },
+            onSaved = {
+                saveTarget = null
+                Toast.makeText(context, "Saved to $it", Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+}
+
+/** The view chooser the Home tab's button opens: the usual cards, or creative sticky notes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ViewSheet(
+    current: PinViewStyle,
+    onPick: (PinViewStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = null,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            PebbleSheetHeader(title = "View", onClose = onDismiss)
+            PebbleNavRow(
+                title = "Normal view",
+                subtitle = "Pins as two columns of cards",
+                trailing = {
+                    if (current == PinViewStyle.NORMAL) {
+                        Icon(PebblifyIcons.Check, null, tint = pebble.accent, modifier = Modifier.size(20.dp))
+                    }
+                },
+                onClick = { onPick(PinViewStyle.NORMAL) },
+            )
+            PebbleNavRow(
+                title = "Creative view",
+                subtitle = "Pins as tilted sticky notes with tape",
+                trailing = {
+                    if (current == PinViewStyle.CREATIVE) {
+                        Icon(PebblifyIcons.Check, null, tint = pebble.accent, modifier = Modifier.size(20.dp))
+                    }
+                },
+                onClick = { onPick(PinViewStyle.CREATIVE) },
+            )
         }
     }
 }
