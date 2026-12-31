@@ -22,12 +22,15 @@ enum class NavStyle {
     /** The travelling pill that follows a finger and stretches as it goes (Mochy-Music's bar). */
     MOTION,
 
+    /** The same travelling pill, on a small bar floating above the page. */
+    MOTION_FLOATING,
+
     /** Pebblify's own bar: a tab-wide indicator that stretches along its travel. */
     PEBBLIFY,
     ;
 
     companion object {
-        fun fromName(raw: String?): NavStyle = entries.firstOrNull { it.name == raw } ?: STANDARD
+        fun fromName(raw: String?): NavStyle = entries.firstOrNull { it.name == raw } ?: MOTION
     }
 }
 

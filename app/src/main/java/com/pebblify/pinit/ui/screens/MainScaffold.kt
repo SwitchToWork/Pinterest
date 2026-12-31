@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.layout.navigation.PebbleMotionFloatingNavBar
 import com.pebblify.pinit.ui.SharedIntoPinit
 import com.pebblify.pinit.ui.components.SignInPrompt
 import androidx.compose.ui.unit.dp
@@ -208,6 +209,19 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 when (graph.navStyle) {
                     NavStyle.FLOATING -> {
                         PebbleFloatingNavBar(
+                            items = tabs,
+                            selectedIndex = tab,
+                            onSelect = chooseTab,
+                            backdrop = backdrop,
+                            labels = graph.navLabels,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .offset { IntOffset(0, barOffset.roundToInt()) },
+                        )
+                    }
+                    NavStyle.MOTION_FLOATING -> {
+                        PebbleMotionFloatingNavBar(
                             items = tabs,
                             selectedIndex = tab,
                             onSelect = chooseTab,
