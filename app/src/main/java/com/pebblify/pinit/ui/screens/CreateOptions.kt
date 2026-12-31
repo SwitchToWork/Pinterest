@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
@@ -62,7 +63,16 @@ fun CreateSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
+        // The sheet draws in its own window, so the app root's safe-area padding does not reach
+        // it: the gesture bar's height is added here, or the labels sit under it.
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+        ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PebbleRoundButton(
                     icon = PebblifyIcons.Close,

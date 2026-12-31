@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.PinCache
 import com.pebblify.pinit.ui.PinViewStyle
@@ -703,7 +704,7 @@ internal fun SaveSheet(
         // PebbleSheetHeader draws the handle; the Material one would be a second pill.
         dragHandle = null,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
                 title = "Save to a board",
                 onClose = onDismiss,
@@ -781,7 +782,7 @@ private fun SlidesSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
                 title = "${slides.size} images in this pin",
                 subtitle = "Tap one to save it, or save them all",
@@ -858,7 +859,7 @@ private fun DownloadSheet(
         // PebbleSheetHeader draws the handle; the Material one would be a second pill.
         dragHandle = null,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
                 title = "Save to device",
                 subtitle = "Pick a quality",
@@ -1025,7 +1026,7 @@ private fun PinMenuSheet(
         // PebbleSheetHeader draws the handle; the Material one would be a second pill.
         dragHandle = null,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp)) {
             PebbleSheetHeader(title = "Pin options", onClose = onDismiss)
             // The pin itself, small, above its options — Pinterest's own options sheet shows it
             // so you can tell which pin the menu is about.

@@ -263,8 +263,9 @@ fun SearchScreen(
                                                     style = PebbleType.caption,
                                                     color = pebble.ink,
                                                     maxLines = 1,
+                                                    softWrap = false,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.padding(top = 4.dp),
+                                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                                                 )
                                             }
                                         }

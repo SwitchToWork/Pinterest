@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.SharedIntoPinit
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
@@ -421,7 +422,7 @@ fun CreatePinScreen(graph: PinitGraph) {
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             dragHandle = null,
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp)) {
                 PebbleSheetHeader(title = "Pick a board", onClose = { showBoard = false })
                 if (loading) {
                     LoadingBox(modifier = Modifier.height(120.dp))
@@ -542,7 +543,7 @@ fun CreatePinScreen(graph: PinitGraph) {
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             dragHandle = null,
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp)) {
                 PebbleSheetHeader(title = "Tag topics", onClose = { showTopics = false })
                 Text(
                     text =

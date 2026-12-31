@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.LocalBoard
@@ -420,7 +421,9 @@ fun BoardScreen(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = 24.dp),
+                        .navigationBarsPadding()
+                        .navigationBarsPadding()
+                    .padding(bottom = 24.dp),
             ) {
                 PebbleSheetHeader(title = "Sections", onClose = { showSections = false })
                 if (sectionsError != null) {
@@ -510,7 +513,9 @@ fun BoardScreen(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = 24.dp),
+                        .navigationBarsPadding()
+                        .navigationBarsPadding()
+                    .padding(bottom = 24.dp),
             ) {
                 PebbleSheetHeader(title = "Edit board", onClose = { showEdit = false })
                 if (editError != null) {
@@ -878,6 +883,7 @@ internal fun LocalBoardPickerSheet(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
+                    .navigationBarsPadding()
                     .padding(bottom = 24.dp),
         ) {
             PebbleSheetHeader(title = "Save to a board", subtitle = "Boards on this device", onClose = onDismiss)
