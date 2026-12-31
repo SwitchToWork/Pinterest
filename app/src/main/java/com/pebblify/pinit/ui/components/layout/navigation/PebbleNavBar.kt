@@ -1,5 +1,14 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -82,6 +91,10 @@ private val TrailSpring =
 private val LiftSpring = spring<Float>(dampingRatio = 0.74f, stiffness = 420f)
 private val SettleSpring = spring<Float>(dampingRatio = 0.88f, stiffness = 260f)
 
+// After a plain tap the tab's own click picks the page; if nothing changes by then, the pill goes
+// back to the lit tab.
+private const val TapSettleMs = 450L
+
 /** Where the travelling pill is, in tab units: its two edges and how lifted it is. */
 @Stable
 private class PillState(initial: Int) {
@@ -91,25 +104,32 @@ private class PillState(initial: Int) {
 
     val centre: Float get() = (start.value + end.value) / 2f
 
-    /** Glides to [target]: whichever edge is leading runs on the stiff spring. */
+    /**
+     * Moves both edges to [target], the leading edge on the stiff spring and the trailing edge on
+     * the soft one — so the pill stretches toward where it is going and its back catches up. While
+     * a finger drags, [target] is the finger's own position, so the pill follows it and stretches.
+     */
     suspend fun moveTo(target: Float) = coroutineScope {
         val movingRight = target > centre
         launch { start.animateTo(target, if (movingRight) TrailSpring else LeadSpring) }
         end.animateTo(target, if (movingRight) LeadSpring else TrailSpring)
     }
 
-    /** Stretches from the tab the finger started on ([anchor]) to the finger ([position]). */
-    suspend fun follow(anchor: Int, position: Float) {
-        start.snapTo(min(anchor.toFloat(), position))
-        end.snapTo(max(anchor.toFloat(), position))
+    /** Jumps to [target] with no animation, for a re-shown pill. */
+    suspend fun jumpTo(target: Float) {
+        start.snapTo(target)
+        end.snapTo(target)
     }
 }
 
 /**
- * The tabs themselves: a single pill that travels between them. Tap a tab and it glides over;
- * drag across the row and the pill follows the finger, stretching from the tab you started on to
- * the one under it, and settles on the nearest tab when you let go. The tab under the pill lights
- * its icon and name, so the focus moves while the finger is still down.
+ * The tabs themselves, the way Mochy-Music's bar behaves: one pill that travels between them.
+ *
+ * A finger anywhere on the bar picks the pill up at once (it lifts, swelling a few dp and
+ * brightening) and starts it moving to the tab under the finger. Drag and it follows the finger,
+ * stretching between its two edges, with a tick per tab it crosses; let go and it settles on the
+ * nearest tab and switches the page. A plain tap lets the tab's own click switch the page, and the
+ * pill returns to the lit tab if nothing changed. Each tab squishes under a press.
  */
 @Composable
 internal fun PebbleTabRow(
@@ -124,57 +144,71 @@ internal fun PebbleTabRow(
     val pal = pebble
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val viewConfiguration = LocalViewConfiguration.current
     val pill = remember { PillState(selectedIndex) }
-    var dragging by remember { mutableStateOf(false) }
+    val lit = rememberUpdatedState(selectedIndex)
+    val pick = rememberUpdatedState(onSelect)
 
     LaunchedEffect(selectedIndex) {
-        if (!dragging) pill.moveTo(selectedIndex.toFloat())
+        if (selectedIndex >= 0) pill.moveTo(selectedIndex.toFloat())
     }
 
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .pointerInput(items.size, selectedIndex) {
+                .pointerInput(items.size) {
                     if (items.isEmpty()) return@pointerInput
-                    val slot = size.width.toFloat() / items.size
-                    val anchor = selectedIndex.coerceIn(0, items.size - 1)
-                    var position = anchor.toFloat()
-                    var hovered = anchor
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset ->
-                            dragging = true
-                            position = (offset.x / slot).coerceIn(0f, (items.size - 1).toFloat())
-                            hovered = anchor
-                            scope.launch { pill.lift.animateTo(1f, LiftSpring) }
-                            scope.launch { pill.follow(anchor, position) }
-                        },
-                        onHorizontalDrag = { change, _ ->
-                            change.consume()
-                            position = (change.position.x / slot).coerceIn(0f, (items.size - 1).toFloat())
-                            scope.launch { pill.follow(anchor, position) }
-                            val near = position.roundToInt().coerceIn(0, items.size - 1)
-                            if (near != hovered) {
-                                hovered = near
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    coroutineScope {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val slot = size.width.toFloat() / items.size
+                            fun tabAt(x: Float) = (x / slot - 0.5f).coerceIn(0f, (items.size - 1).toFloat())
+                            // A finger on the bar picks the pill up and starts it moving at once.
+                            launch { pill.lift.animateTo(1f, LiftSpring) }
+                            launch { pill.moveTo(tabAt(down.position.x)) }
+                            var dragging = false
+                            var travel = 0f
+                            var x = down.position.x
+                            var hovered = tabAt(x).roundToInt()
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                travel += change.positionChange().x
+                                x = change.position.x
+                                if (!dragging && abs(travel) > viewConfiguration.touchSlop) {
+                                    dragging = true
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                if (dragging) {
+                                    // Taking the moves cancels the tab's own press, so a drag never
+                                    // also taps the tab it started on.
+                                    change.consume()
+                                    val position = tabAt(x)
+                                    val over = position.roundToInt()
+                                    if (over != hovered) {
+                                        hovered = over
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    launch { pill.moveTo(position) }
+                                }
                             }
-                        },
-                        onDragEnd = {
-                            val target = position.roundToInt().coerceIn(0, items.size - 1)
-                            dragging = false
-                            scope.launch { pill.lift.animateTo(0f, SettleSpring) }
-                            if (target != selectedIndex) {
-                                onSelect(target)
+                            launch { pill.lift.animateTo(0f, SettleSpring) }
+                            val target = tabAt(x).roundToInt()
+                            launch { pill.moveTo(target.toFloat()) }
+                            if (dragging) {
+                                pick.value(target)
                             } else {
-                                scope.launch { pill.moveTo(selectedIndex.toFloat()) }
+                                // The tab's click switches the page; if nothing changed, come back.
+                                launch {
+                                    delay(TapSettleMs)
+                                    val current = lit.value
+                                    if (current >= 0 && current != target) pill.moveTo(current.toFloat())
+                                }
                             }
-                        },
-                        onDragCancel = {
-                            dragging = false
-                            scope.launch { pill.lift.animateTo(0f, SettleSpring) }
-                            scope.launch { pill.moveTo(selectedIndex.toFloat()) }
-                        },
-                    )
+                        }
+                    }
                 }
                 .drawBehind {
                     if (items.isEmpty()) return@drawBehind
@@ -182,25 +216,20 @@ internal fun PebbleTabRow(
                     val left = pill.start.value * slot
                     val right = (pill.end.value + 1f) * slot
                     val lift = pill.lift.value
+                    // Lifted, the pill swells a few dp past its slot and brightens, as if it rose
+                    // off the bar.
+                    val grow = lift * 3.dp.toPx()
                     val insetX = 3.dp.toPx()
-                    // Lifting the pill raises it off the slab: it grows a little and gains a hairline.
-                    val insetY = (2.dp.toPx() - lift * 1.5.dp.toPx()).coerceAtLeast(0f)
-                    val radius = CornerRadius((size.height - insetY * 2) / 2f)
+                    val insetY = 2.dp.toPx()
                     drawRoundRect(
-                        color = pal.soft,
-                        topLeft = Offset(left + insetX, insetY),
-                        size = Size(max(0f, right - left - insetX * 2), size.height - insetY * 2),
-                        cornerRadius = radius,
+                        color = pal.soft.copy(alpha = (pal.soft.alpha * (1f + 0.7f * lift)).coerceAtMost(1f)),
+                        topLeft = Offset(left + insetX - grow, insetY - grow),
+                        size = Size(
+                            max(0f, right - left - insetX * 2 + grow * 2),
+                            size.height - insetY * 2 + grow * 2,
+                        ),
+                        cornerRadius = CornerRadius((size.height - insetY * 2) / 2f + grow),
                     )
-                    if (lift > 0.01f) {
-                        drawRoundRect(
-                            color = pal.accent.copy(alpha = 0.18f * lift),
-                            topLeft = Offset(left + insetX, insetY),
-                            size = Size(max(0f, right - left - insetX * 2), size.height - insetY * 2),
-                            cornerRadius = radius,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
-                        )
-                    }
                 },
     ) {
         Row(
@@ -222,6 +251,29 @@ internal fun PebbleTabRow(
     }
 }
 
+/** A tab squishes under a press and springs back, the way Mochy-Music's tabs do. */
+@Composable
+private fun Modifier.pressBounce(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.85f,
+): Modifier {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press ->
+                    launch { scale.animateTo(pressedScale, spring(dampingRatio = 0.6f, stiffness = 900f)) }
+                is PressInteraction.Release, is PressInteraction.Cancel ->
+                    launch { scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f)) }
+            }
+        }
+    }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
 @Composable
 private fun RowScope.PebbleTabItem(
     entry: PebbleNavEntry,
@@ -233,14 +285,16 @@ private fun RowScope.PebbleTabItem(
 ) {
     val pal = pebble
     val tint by animateColorAsState(if (hot) pal.accentDeep else pal.muted, tween(160), label = "tabTint")
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier =
             Modifier
                 .weight(1f)
                 .height(itemHeight)
+                .pressBounce(interactionSource)
                 .clip(RoundedCornerShape(PebbleDim.pill))
                 .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     indication = null,
                     role = Role.Tab,
                     onClick = onClick,
