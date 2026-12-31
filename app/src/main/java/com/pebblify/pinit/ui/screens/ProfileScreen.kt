@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -282,10 +284,22 @@ private fun ProfileHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             PebbleStat(value = user.pins.toString(), label = "Pins", modifier = Modifier.weight(1f))
-            Box(modifier = Modifier.weight(1f).clickable(enabled = onFollowers != null) { onFollowers?.invoke() }) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(PebbleDim.panel))
+                        .clickable(enabled = onFollowers != null) { onFollowers?.invoke() },
+            ) {
                 PebbleStat(value = user.followers.toString(), label = "Followers", modifier = Modifier.fillMaxWidth())
             }
-            Box(modifier = Modifier.weight(1f).clickable(enabled = onFollowing != null) { onFollowing?.invoke() }) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(PebbleDim.panel))
+                        .clickable(enabled = onFollowing != null) { onFollowing?.invoke() },
+            ) {
                 PebbleStat(value = user.following.toString(), label = "Following", modifier = Modifier.fillMaxWidth())
             }
         }

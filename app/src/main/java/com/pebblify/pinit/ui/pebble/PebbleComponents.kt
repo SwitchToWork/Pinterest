@@ -468,6 +468,9 @@ fun PebbleNavRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // Rounded so the ripple is a rounded press, not a square one, when the row sits
+            // straight on the page instead of inside a card.
+            .clip(RoundedCornerShape(PebbleDim.panel))
             .then(
                 if (onClick != null || onLongClick != null) {
                     Modifier.combinedClickable(
