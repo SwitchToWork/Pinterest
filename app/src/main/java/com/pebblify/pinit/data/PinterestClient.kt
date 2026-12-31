@@ -193,33 +193,46 @@ class PinterestClient(private val session: PinitSession) {
     }
 
     /** The "More like this" pins under a closeup. */
+    /**
+     * "More to explore": the pins Pinterest puts under a pin. The web client asks for them with
+     * `source: deep_linking` and gets a list whose entries are each a pin (`type == "pin"`), so
+     * anything else in the list — stories, shopping modules — is skipped.
+     */
     suspend fun related(pinId: String, bookmark: String? = null): Page<Pin> {
         val options =
             buildJsonObject {
-                put("pin_id", pinId)
-                put("page_size", 25)
-                put("source", "pin")
-                put("top_level_source", "feed_home")
-                put("top_level_source_depth", 3)
-                put("is_pdp", false)
                 put("additional_fields", buildJsonArray { add(JsonPrimitive("pin.gen_ai_topics")) })
+                put("pin_id", pinId)
+                put("context_pin_ids", buildJsonArray { })
+                put("page_size", 25)
+                put("search_query", "")
+                put("source", "deep_linking")
+                put("top_level_source", "deep_linking")
+                put("top_level_source_depth", 1)
+                put("is_pdp", false)
                 if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
             }
         val response = resource("RelatedModulesResource", "get", options, "/pin/$pinId/", post = bookmark != null)
-        val modules = response["data"] as? JsonArray ?: return Page(emptyList())
+        val data = response["data"]
+        val items: JsonArray =
+            when (data) {
+                is JsonArray -> data
+                is JsonObject -> data.arr("results") ?: buildJsonArray { }
+                else -> buildJsonArray { }
+            }
         val pins = mutableListOf<Pin>()
-        for (element in modules) {
+        for (element in items) {
             val module = element as? JsonObject ?: continue
-            val items = module.arr("items")
-            if (items != null) {
-                for (item in items) {
-                    (item as? JsonObject)?.let(::parsePin)?.let(pins::add)
-                }
+            val type = module.str("type")
+            if (type != null && type != "pin" && type != "story") continue
+            val nested = module.arr("items")
+            if (nested != null) {
+                for (item in nested) (item as? JsonObject)?.let(::parsePin)?.let(pins::add)
             } else {
                 parsePin(module)?.let(pins::add)
             }
         }
-        return Page(pins.distinctBy { it.id }, response.bookmark())
+        return Page(pins.filter { it.id != pinId }.distinctBy { it.id }, response.bookmark())
     }
 
     suspend fun comments(aggregatedPinId: String): List<Comment> {

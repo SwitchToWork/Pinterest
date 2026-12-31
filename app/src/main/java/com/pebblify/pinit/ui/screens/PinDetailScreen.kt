@@ -41,7 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -83,6 +85,7 @@ fun PinDetailScreen(
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
 
     var pin by remember { mutableStateOf<Pin?>(null) }
@@ -97,6 +100,9 @@ fun PinDetailScreen(
     var showDownload by remember { mutableStateOf(false) }
     var liked by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    var hideRelated by remember { mutableStateOf(false) }
+    var followed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pinId, reload) {
         loading = true
@@ -110,7 +116,20 @@ fun PinDetailScreen(
             if (aggregated != null) {
                 comments = runCatching { graph.client.comments(aggregated) }.getOrDefault(emptyList())
             }
-            related = runCatching { graph.client.related(pinId).items }.getOrDefault(emptyList())
+            // "More to explore": the related modules first; if Pinterest sends none, the pin's
+            // own words searched, which is the same kind of result the real app shows under a pin.
+            var more = runCatching { graph.client.related(pinId).items }.getOrDefault(emptyList())
+            if (more.isEmpty()) {
+                val query = loaded.title.ifBlank { loaded.description }.take(60).trim()
+                if (query.isNotBlank()) {
+                    more =
+                        runCatching { graph.client.searchPins(query).items }
+                            .getOrDefault(emptyList())
+                            .filter { it.id != loaded.id }
+                            .take(12)
+                }
+            }
+            related = more
         } catch (e: Exception) {
             error = e.message ?: "Could not load this pin"
             loading = false
@@ -118,7 +137,17 @@ fun PinDetailScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopBar(title = "Pin", onBack = onBack)
+        PebbleTopBar(
+            title = "Pin",
+            onBack = onBack,
+            actions = {
+                PebbleRoundButton(
+                    icon = PebblifyIcons.More,
+                    description = "More options",
+                    onClick = { showMenu = true },
+                )
+            },
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val loaded = pin
             when {
@@ -363,10 +392,10 @@ fun PinDetailScreen(
                             }
                         }
 
-                        if (related.isNotEmpty()) {
+                        if (related.isNotEmpty() && !hideRelated) {
                             item {
                                 PebbleSectionLabel(
-                                    text = "More like this",
+                                    text = "More to explore",
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )
                             }
@@ -394,6 +423,57 @@ fun PinDetailScreen(
                 }
             }
         }
+    }
+
+    if (showMenu && pin != null) {
+        PinMenuSheet(
+            pin = pin!!,
+            graph = graph,
+            followed = followed,
+            onDismiss = { showMenu = false },
+            onSeeLess = {
+                hideRelated = true
+                showMenu = false
+                Toast.makeText(context, "Got it — fewer pins like this", Toast.LENGTH_SHORT).show()
+            },
+            onSeeMore = {
+                hideRelated = false
+                showMenu = false
+                Toast.makeText(context, "Got it — more pins like this", Toast.LENGTH_SHORT).show()
+            },
+            onFollow = {
+                showMenu = false
+                if (pin != null && pin!!.pinnerUsername.isNotBlank()) onOpenUser(pin!!.pinnerUsername)
+            },
+            onCopyLink = {
+                showMenu = false
+                clipboard.setText(AnnotatedString(pin!!.webUrl))
+                Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show()
+            },
+            onDownload = {
+                showMenu = false
+                showDownload = true
+            },
+            onReport = {
+                showMenu = false
+                uriHandler.openUri("https://help.pinterest.com/en/article/report-a-pin")
+            },
+            onDelete = {
+                showMenu = false
+                if (!deleting) {
+                    deleting = true
+                    scope.launch {
+                        try {
+                            graph.client.deletePin(pin!!.id)
+                            onBack()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, e.message ?: "Could not delete the pin", Toast.LENGTH_SHORT).show()
+                        }
+                        deleting = false
+                    }
+                }
+            },
+        )
     }
 
     if (showDownload && pin != null) {
@@ -583,6 +663,62 @@ private fun DownloadSheet(
                     icon = PebblifyIcons.Image,
                     onClick = { onPick(quality, "photo") },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The pin's own menu, the one behind the three dots (and the pinner row's chevron) in Pinterest:
+ * see more / see less, follow, copy link, download the image, report, and delete your own pin.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PinMenuSheet(
+    pin: Pin,
+    graph: PinitGraph,
+    followed: Boolean,
+    onDismiss: () -> Unit,
+    onSeeMore: () -> Unit,
+    onSeeLess: () -> Unit,
+    onFollow: () -> Unit,
+    onCopyLink: () -> Unit,
+    onDownload: () -> Unit,
+    onReport: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            PebbleSheetHeader(title = "Pin options", onClose = onDismiss)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PebblePill(
+                    text = "See more",
+                    icon = PebblifyIcons.Heart,
+                    onClick = onSeeMore,
+                    modifier = Modifier.weight(1f),
+                )
+                PebblePill(
+                    text = "See less",
+                    icon = PebblifyIcons.Hidden,
+                    onClick = onSeeLess,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (pin.pinnerUsername.isNotBlank()) {
+                PebbleNavRow(
+                    title = if (followed) "Following ${pin.pinnerName.ifBlank { pin.pinnerUsername }}" else "Follow ${pin.pinnerName.ifBlank { pin.pinnerUsername }}",
+                    icon = PebblifyIcons.PersonAdd,
+                    onClick = onFollow,
+                )
+            }
+            PebbleNavRow(title = "Copy link", icon = PebblifyIcons.Link, onClick = onCopyLink)
+            PebbleNavRow(title = "Download image", icon = PebblifyIcons.Download, onClick = onDownload)
+            PebbleNavRow(title = "Report", icon = PebblifyIcons.Alert, onClick = onReport)
+            if (pin.pinnerUsername == graph.session.username) {
+                PebbleNavRow(title = "Delete pin", icon = PebblifyIcons.Trash, onClick = onDelete)
             }
         }
     }
