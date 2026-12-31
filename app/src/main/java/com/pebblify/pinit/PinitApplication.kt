@@ -43,6 +43,10 @@ class PinitGraph(context: Context) {
     var pinView by mutableStateOf(PinViewStyle.fromName(prefs.getString(KEY_PIN_VIEW, null)))
         private set
 
+    /** How fast the app's animations run: 1 is the curves' own speed. */
+    var animSpeed by mutableStateOf(prefs.getFloat(KEY_ANIM_SPEED, 1f))
+        private set
+
     var loggedIn by mutableStateOf(session.isLoggedIn())
 
     /** Recent searches, newest first. */
@@ -80,6 +84,11 @@ class PinitGraph(context: Context) {
         prefs.edit().putString(KEY_NAV_LABELS, labels.name).apply()
     }
 
+    fun chooseAnimSpeed(speed: Float) {
+        animSpeed = speed
+        prefs.edit().putFloat(KEY_ANIM_SPEED, speed).apply()
+    }
+
     fun choosePinView(style: PinViewStyle) {
         pinView = style
         prefs.edit().putString(KEY_PIN_VIEW, style.name).apply()
@@ -91,6 +100,7 @@ class PinitGraph(context: Context) {
         const val KEY_NAV_STYLE = "nav_style"
         const val KEY_NAV_LABELS = "nav_labels"
         const val KEY_PIN_VIEW = "pin_view"
+        const val KEY_ANIM_SPEED = "anim_speed"
         const val KEY_RECENT = "recent_searches"
     }
 }

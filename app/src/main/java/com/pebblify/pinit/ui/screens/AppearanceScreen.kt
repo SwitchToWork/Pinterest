@@ -159,6 +159,15 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> 
             }
 
             Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Animation speed") {
+                val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+                speeds.forEachIndexed { index, speed ->
+                    if (index > 0) PebbleDivider(startInset = 18.dp)
+                    SpeedRow(speed, graph)
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
             PebbleGroup(header = "Shapes") {
                 PebbleNavRow(
                     title = "Shape library",
@@ -277,5 +286,32 @@ private fun PinViewRow(label: String, detail: String, style: PinViewStyle, graph
             }
         },
         onClick = { graph.choosePinView(style) },
+    )
+}
+
+/** One animation speed: a check on the chosen one, a tap to set it. */
+@Composable
+private fun SpeedRow(speed: Float, graph: PinitGraph) {
+    val on = graph.animSpeed == speed
+    val label = if (speed % 1f == 0f) "${speed.toInt()}x" else "${speed.toString().trimEnd('0')}x"
+    PebbleNavRow(
+        title = label,
+        subtitle =
+            when {
+                speed < 1f -> "Slower than the curves' own speed"
+                speed == 1f -> "The curves' own speed"
+                else -> "Faster than the curves' own speed"
+            },
+        trailing = {
+            if (on) {
+                Icon(
+                    imageVector = PebblifyIcons.Check,
+                    contentDescription = "Chosen",
+                    tint = pebble.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        onClick = { graph.chooseAnimSpeed(speed) },
     )
 }

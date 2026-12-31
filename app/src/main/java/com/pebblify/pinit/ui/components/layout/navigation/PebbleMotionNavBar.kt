@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import com.pebblify.pinit.ui.motion.exactly
+import com.pebblify.pinit.ui.motion.MotionGroup
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,16 +88,15 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-// How the pill moves: the leading edge is a stiff spring, the trailing edge a softer one, so the
-// pill stretches toward the new tab and settles into it instead of sliding over as a block.
-private val LeadSpring =
-    spring<Float>(dampingRatio = 0.92f, stiffness = 600f, visibilityThreshold = 0.001f)
-private val TrailSpring =
-    spring<Float>(dampingRatio = 0.95f, stiffness = 280f, visibilityThreshold = 0.001f)
+// How the pill moves, on the tabs curve: the leading edge is the curve itself, the trailing edge
+// the same curve run longer, so the pill stretches toward the new tab and settles into it instead
+// of sliding over as a block.
+private val LeadSpring = exactly(MotionGroup.TABS, 0.0005f)
+private val TrailSpring = exactly(MotionGroup.TABS, 0.0005f, length = 1.5f)
 
 // A finger picking the pill up overshoots a touch; settling back down is softer.
-private val LiftSpring = spring<Float>(dampingRatio = 0.74f, stiffness = 420f)
-private val SettleSpring = spring<Float>(dampingRatio = 0.88f, stiffness = 260f)
+private val LiftSpring = exactly(MotionGroup.TAPS, 0.001f, length = 1.2f)
+private val SettleSpring = exactly(MotionGroup.TAPS, 0.001f, length = 1.6f)
 
 // After a plain tap the tab's own click picks the page; if nothing changes by then, the pill goes
 // back to the lit tab.
@@ -415,7 +416,7 @@ fun PebbleMotionFloatingNavBar(
 
 // Pebblify's own numbers: the indicator travels on a lightly damped spring, draws out along its
 // travel by 16% and takes half of that back out of its height while it is moving.
-private val PebblifySpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
+private val PebblifySpring = exactly(MotionGroup.TABS, 0.0005f, length = 1.15f)
 private const val PEBBLIFY_STRETCH = 0.16f
 private const val PEBBLIFY_SQUASH = 0.5f
 private val PEBBLIFY_GAP = 6.dp

@@ -1,5 +1,9 @@
 package com.pebblify.pinit.ui
 
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.LocalMotionDurationScale
+import androidx.compose.runtime.CompositionLocalProvider
+import com.pebblify.pinit.ui.motion.PinitMotion
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import android.app.Activity
@@ -99,7 +103,17 @@ fun PinitApp() {
         }
     val fontFamily = fontFamilyFor(graph.fontChoice)
 
+    // Mochy's animation speed: one scale for every animation in the app, read each frame.
+    val motionScale =
+        remember(graph.animSpeed) {
+            object : MotionDurationScale {
+                override val scaleFactor: Float
+                    get() = 1f / graph.animSpeed.coerceAtLeast(0.1f)
+            }
+        }
+
     PinitTheme(mode = mode, systemDark = systemDark, fontFamily = fontFamily) {
+      CompositionLocalProvider(LocalMotionDurationScale provides motionScale) {
         // MainActivity draws edge to edge, so every page has to be pushed clear of the status bar,
         // the gesture bar and the keyboard. One padding here does all of them, and consuming it
         // stops the Scaffold inside from adding the same insets a second time.
@@ -127,20 +141,20 @@ fun PinitApp() {
                 // drifts a quarter of the way out underneath; going back is the same slide in
                 // reverse. Critically damped, about 250 ms — never a shrink to the middle.
                 enterTransition = {
-                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, NavigationMotion.PageSlide)
+                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, PinitMotion.NavSlide)
                 },
                 exitTransition = {
-                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, NavigationMotion.PageSlide) {
+                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, PinitMotion.NavSlide) {
                         it / UNDERNEATH_SHARE
                     }
                 },
                 popEnterTransition = {
-                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, NavigationMotion.PageSlide) {
+                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, PinitMotion.NavSlide) {
                         it / UNDERNEATH_SHARE
                     }
                 },
                 popExitTransition = {
-                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, NavigationMotion.PageSlide)
+                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, PinitMotion.NavSlide)
                 },
                 // A back gesture seeks these by its progress, so they run on one linear duration and
                 // follow the finger: the page slides back out the way it came in. Without them the
@@ -275,6 +289,7 @@ fun PinitApp() {
             }
         }
     }
+      }
 }
 
 /** The Activity behind a (possibly wrapped) Compose context. */
