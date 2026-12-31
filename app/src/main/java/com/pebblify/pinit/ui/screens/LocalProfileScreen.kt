@@ -266,6 +266,9 @@ fun LocalActivityScreen(
     val follows = remember { graph.localFollows() }
     val saved = remember { graph.localSaves() }
     val viewed = remember { graph.recentPins() }
+    // Built once per change rather than on every recomposition of the list.
+    val followHandles = remember(follows) { follows.toList() }
+    val recentViewed = remember(viewed) { viewed.take(12) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         com.pebblify.pinit.ui.pebble.PebbleTopBar(
@@ -286,7 +289,9 @@ fun LocalActivityScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                // The floating bar sits over this page, so the last row — the sign-in button —
+                // keeps clear of it instead of ending up underneath the glass.
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp + LocalNavClearance.current),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (follows.isNotEmpty()) {
@@ -298,7 +303,7 @@ fun LocalActivityScreen(
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }
-                    items(follows.toList()) { handle ->
+                    items(followHandles, key = { it }) { handle ->
                         PebbleNavRow(
                             title = "@$handle",
                             subtitle = "Followed on this device",
@@ -334,7 +339,7 @@ fun LocalActivityScreen(
                             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                         )
                     }
-                    items(viewed.take(12), key = { "v-" + it.id }) { pin ->
+                    items(recentViewed, key = { "v-" + it.id }) { pin ->
                         PebbleNavRow(
                             title = pin.title.ifBlank { "Pin" },
                             subtitle = "Opened on this device",

@@ -194,7 +194,7 @@ fun PinDetailScreen(
                                             .clip(RoundedCornerShape(PebbleDim.card))
                                             .background(pebble.panel),
                                 ) {
-                                    val slides = loaded.slides()
+                                    val slides = remember(loaded) { loaded.slides() }
                                     if (slides.size > 1) {
                                         val pager = rememberPagerState(pageCount = { slides.size })
                                         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->

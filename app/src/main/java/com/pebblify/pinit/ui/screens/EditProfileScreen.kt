@@ -240,10 +240,34 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                         PebbleSwitch(checked = exclude, onCheckedChange = { exclude = it })
                     }
                     Spacer(Modifier.height(16.dp))
+                    settings?.let { current ->
+                        val parts =
+                            listOfNotNull(
+                                current.email.takeIf { it.isNotBlank() }?.let { "Email $it" },
+                                current.country.takeIf { it.isNotBlank() }?.let { "Country $it" },
+                                current.locale.takeIf { it.isNotBlank() }?.let { "Locale $it" },
+                                current.accountType.takeIf { it.isNotBlank() }?.let { "Account $it" },
+                            )
+                        if (parts.isNotEmpty()) {
+                            Text(
+                                text = parts.joinToString(" · "),
+                                style = PebbleType.caption,
+                                color = pebble.muted,
+                                modifier = Modifier.padding(start = 4.dp, bottom = PebbleDim.gutter),
+                            )
+                        }
+                    }
+                }
+                // Save is pinned to the foot of the page, in thumb reach, instead of sitting at the
+                // end of a form the thumb had to scroll all the way down first.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     PebbleActionButton(
                         text = if (saving) "Saving…" else "Save",
                         enabled = !saving && username.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             saving = true
                             error = null
@@ -273,24 +297,6 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                             }
                         },
                     )
-                    Spacer(Modifier.height(10.dp))
-                    settings?.let { current ->
-                        val parts =
-                            listOfNotNull(
-                                current.email.takeIf { it.isNotBlank() }?.let { "Email $it" },
-                                current.country.takeIf { it.isNotBlank() }?.let { "Country $it" },
-                                current.locale.takeIf { it.isNotBlank() }?.let { "Locale $it" },
-                                current.accountType.takeIf { it.isNotBlank() }?.let { "Account $it" },
-                            )
-                        if (parts.isNotEmpty()) {
-                            Text(
-                                text = parts.joinToString(" · "),
-                                style = PebbleType.caption,
-                                color = pebble.muted,
-                                modifier = Modifier.padding(start = 4.dp, bottom = PebbleDim.gutter),
-                            )
-                        }
-                    }
                 }
             }
         }

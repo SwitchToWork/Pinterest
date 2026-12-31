@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.CancellationException
 import com.pebblify.pinit.ui.SharedIntoPinit
@@ -194,7 +195,8 @@ fun CreatePinScreen(graph: PinitGraph) {
                 color = pebble.ink,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.width(44.dp))
+            // Balances the back button's 48dp touch target, so the title stays centred.
+            Spacer(Modifier.width(48.dp))
         }
 
         Column(
@@ -269,7 +271,8 @@ fun CreatePinScreen(graph: PinitGraph) {
             )
             Spacer(Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                // "Uploaded to Pinterest" slides in beside the button instead of the row jumping.
+                modifier = Modifier.fillMaxWidth().animateContentSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PebbleActionButton(

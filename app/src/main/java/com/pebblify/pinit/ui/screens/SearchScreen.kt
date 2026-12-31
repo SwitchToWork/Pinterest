@@ -135,7 +135,9 @@ fun SearchScreen(
                 submitted.isBlank() -> {
                     if (suggestions.isNotEmpty()) {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(suggestions) { suggestion ->
+                            // Keyed by the suggestion itself, so the rows are reused as the
+                            // suggestions change instead of every row being rebuilt.
+                            items(suggestions, key = { it }) { suggestion ->
                                 PebbleNavRow(
                                     title = suggestion,
                                     icon = PebblifyIcons.Search,
@@ -283,7 +285,7 @@ fun SearchScreen(
                                     },
                                 )
                             }
-                            items(recent) { term ->
+                            items(recent, key = { it }) { term ->
                                 PebbleNavRow(
                                     title = term,
                                     icon = PebblifyIcons.Clock,

@@ -21,8 +21,12 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.FastOutSlowInEasing
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import com.pebblify.pinit.ui.motion.curvedTween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +63,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -216,9 +221,11 @@ fun PebbleRoundButton(
     iconSize: Dp = 20.dp,
 ) {
     val pal = pebble
-    val bg by animateColorAsState(if (filled) pal.accent else pal.card, tween(180), label = "roundBg")
+    val bg by animateColorAsState(if (filled) pal.accent else pal.card, curvedTween(180), label = "roundBg")
     Box(
         modifier = modifier
+            // The disc keeps its size; the area a thumb has to hit is a full 48dp.
+            .minimumInteractiveComponentSize()
             .size(size)
             .shadow(if (filled) 0.dp else 2.dp, CircleShape)
             .clip(CircleShape)
@@ -357,8 +364,8 @@ fun PebbleSegmented(
     ) {
         options.forEachIndexed { index, label ->
             val on = index == selected
-            val bg by animateColorAsState(if (on) pal.accent else Color.Transparent, tween(220), label = "segBg")
-            val fg by animateColorAsState(if (on) pal.onAccent else pal.muted, tween(220), label = "segFg")
+            val bg by animateColorAsState(if (on) pal.accent else Color.Transparent, curvedTween(220), label = "segBg")
+            val fg by animateColorAsState(if (on) pal.onAccent else pal.muted, curvedTween(220), label = "segFg")
             Box(
                 modifier = Modifier
                     .then(if (even) Modifier.weight(1f) else Modifier)
@@ -390,8 +397,8 @@ fun PebblePill(
     icon: ImageVector? = null,
 ) {
     val pal = pebble
-    val bg by animateColorAsState(if (selected) pal.accent else pal.chip, tween(180), label = "pillBg")
-    val fg by animateColorAsState(if (selected) pal.onAccent else pal.ink, tween(180), label = "pillFg")
+    val bg by animateColorAsState(if (selected) pal.accent else pal.chip, curvedTween(180), label = "pillBg")
+    val fg by animateColorAsState(if (selected) pal.onAccent else pal.ink, curvedTween(180), label = "pillFg")
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(PebbleDim.pill))
@@ -673,7 +680,7 @@ fun PebbleSearchField(
         )
     val active by animateFloatAsState(
         targetValue = if (focused || value.isNotEmpty()) 1f else 0f,
-        animationSpec = tween(220),
+        animationSpec = curvedTween(220),
         label = "searchGlowOn",
     )
     Row(
@@ -723,10 +730,16 @@ fun PebbleSearchField(
                 modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             )
         }
-        if (value.isNotEmpty()) {
-            Spacer(Modifier.width(8.dp))
+        // The clear dot is drawn at 24dp inside a 48dp touch target, and fades in with the first
+        // letter typed instead of appearing under the thumb.
+        AnimatedVisibility(
+            visible = value.isNotEmpty(),
+            enter = fadeIn(curvedTween(120)),
+            exit = fadeOut(curvedTween(120)),
+        ) {
             Box(
                 Modifier
+                    .minimumInteractiveComponentSize()
                     .size(24.dp)
                     .clip(CircleShape)
                     .background(pal.hair)

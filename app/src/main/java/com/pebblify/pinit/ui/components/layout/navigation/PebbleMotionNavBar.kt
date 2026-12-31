@@ -25,7 +25,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import com.pebblify.pinit.ui.motion.curvedTween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -294,7 +294,7 @@ private fun RowScope.PebbleTabItem(
     onClick: () -> Unit,
 ) {
     val pal = pebble
-    val tint by animateColorAsState(if (hot) pal.accentDeep else pal.muted, tween(160), label = "tabTint")
+    val tint by animateColorAsState(if (hot) pal.accentDeep else pal.muted, curvedTween(160), label = "tabTint")
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier =

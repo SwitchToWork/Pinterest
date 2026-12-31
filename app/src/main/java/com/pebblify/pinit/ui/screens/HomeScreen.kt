@@ -165,7 +165,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    itemsIndexed(topics) { index, label ->
+                    itemsIndexed(topics, key = { _, label -> label }) { index, label ->
                         PebbleChip(
                             label = label,
                             selected = topic == index,

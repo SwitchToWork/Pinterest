@@ -20,6 +20,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.dp
 
@@ -37,7 +38,13 @@ fun PebbleSpinner(
     color: Color = Color.Unspecified,
 ) {
     if (LocalClassicLoadingIndicator.current) {
-        CircularProgressIndicator(modifier = modifier, color = color.takeOrElse { ProgressIndicatorDefaults.circularColor })
+        CircularProgressIndicator(
+            modifier = modifier,
+            color = color.takeOrElse { ProgressIndicatorDefaults.circularColor },
+            // Round ends, as every progress bar in the app ends: the default is already Round,
+            // stated here so the mark cannot pick up square ends from a future Material default.
+            strokeCap = StrokeCap.Round,
+        )
     } else {
         LoadingIndicator(modifier = modifier, color = color.takeOrElse { LoadingIndicatorDefaults.indicatorColor })
     }

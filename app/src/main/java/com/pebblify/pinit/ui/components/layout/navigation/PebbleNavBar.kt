@@ -2,7 +2,7 @@ package com.pebblify.pinit.ui.components.layout.navigation
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import com.pebblify.pinit.ui.motion.curvedTween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -185,8 +185,8 @@ private fun androidx.compose.foundation.layout.RowScope.PebbleNavItem(
 ) {
     val pal = pebble
     val active = selected || highlighted
-    val fill by animateColorAsState(if (active) pal.soft else pal.card.copy(alpha = 0f), tween(160), label = "navFill")
-    val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, tween(160), label = "navTint")
+    val fill by animateColorAsState(if (active) pal.soft else pal.card.copy(alpha = 0f), curvedTween(160), label = "navFill")
+    val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, curvedTween(160), label = "navTint")
 
     Box(
         modifier =
@@ -257,8 +257,8 @@ fun PebbleFloatingNavBar(
     ) {
         items.forEachIndexed { index, entry ->
             val active = index == selectedIndex
-            val fill by animateColorAsState(if (active) pal.soft else Color.Transparent, tween(160), label = "floatFill")
-            val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, tween(160), label = "floatTint")
+            val fill by animateColorAsState(if (active) pal.soft else Color.Transparent, curvedTween(160), label = "floatFill")
+            val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, curvedTween(160), label = "floatTint")
             Box(
                 modifier =
                     Modifier
@@ -321,8 +321,8 @@ fun PebbleNavRail(
     ) {
         items.forEachIndexed { index, entry ->
             val active = index == selectedIndex
-            val fill by animateColorAsState(if (active) pal.soft else Color.Transparent, tween(160), label = "railFill")
-            val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, tween(160), label = "railTint")
+            val fill by animateColorAsState(if (active) pal.soft else Color.Transparent, curvedTween(160), label = "railFill")
+            val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, curvedTween(160), label = "railTint")
             Column(
                 modifier =
                     Modifier

@@ -6,7 +6,8 @@ import com.pebblify.pinit.ui.components.shared.PebbleChip
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import com.pebblify.pinit.ui.motion.PinitMotion
+import com.pebblify.pinit.ui.motion.curvedTween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -139,8 +140,10 @@ fun OnboardingScreen(
             targetState = step,
             transitionSpec = {
                 val forward = targetState.ordinal > initialState.ordinal
-                (slideInHorizontally(tween(320)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(280))) togetherWith
-                    (slideOutHorizontally(tween(320)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(200)))
+                // The app's Pages curve, the same one a pushed page slides on, and the fades on the
+                // Fades curve, so the setup steps obey the motion-speed setting too.
+                (slideInHorizontally(PinitMotion.NavSlide) { if (forward) it / 4 else -it / 4 } + fadeIn(curvedTween(280))) togetherWith
+                    (slideOutHorizontally(PinitMotion.NavSlide) { if (forward) -it / 4 else it / 4 } + fadeOut(curvedTween(200)))
             },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             label = "setupStep",
@@ -259,7 +262,8 @@ private fun Hero(step: SetupStep, fromStep: SetupStep) {
     val morph = remember(step, fromStep) { Morph(shapeOf(fromStep), shapeOf(step)) }
     val path = remember { Path() }
 
-    LaunchedEffect(step) { entry.animateTo(1f, tween(520)) }
+    // One shape turning into the next is the app's Morph curve.
+    LaunchedEffect(step) { entry.animateTo(1f, PinitMotion.Morph) }
 
     Box(
         modifier =
@@ -583,7 +587,7 @@ private fun InterestsPage(chosen: Set<String>, onToggle: (String) -> Unit) {
         val shown = remember { Animatable(0f) }
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(index * 60L)
-            shown.animateTo(1f, tween(320))
+            shown.animateTo(1f, PinitMotion.Snappy)
         }
         Column(
             modifier =

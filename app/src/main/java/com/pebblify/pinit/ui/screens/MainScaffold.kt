@@ -13,7 +13,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.spring
+import com.pebblify.pinit.ui.motion.PinitMotion
 import androidx.compose.animation.core.animateFloatAsState
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
@@ -99,7 +99,9 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
     val hideDistance = with(LocalDensity.current) { 110.dp.toPx() }
     val barOffset by animateFloatAsState(
         targetValue = if (navScroll.hidden) hideDistance else 0f,
-        animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
+        // The bar coming and going is the app's Bars curve, so it obeys the motion-speed setting
+        // and lands like every other bar in the app instead of on a spring of its own.
+        animationSpec = PinitMotion.Header,
         label = "navBarHide",
     )
     // A tab change always brings the bar back.

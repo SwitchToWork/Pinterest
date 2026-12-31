@@ -30,6 +30,7 @@ import com.pebblify.pinit.ui.components.shared.PebbleSpinner
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,7 +60,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val slides = pin.slides()
+    // Built once per pin, not on every frame the grid recomposes while it flings.
+    val slides = remember(pin) { pin.slides() }
     Column(
         modifier =
             modifier
