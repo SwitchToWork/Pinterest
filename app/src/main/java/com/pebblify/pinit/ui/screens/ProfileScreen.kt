@@ -32,6 +32,7 @@ import com.pebblify.pinit.data.Pin
 import com.pebblify.pinit.data.User
 import com.pebblify.pinit.ui.FeedState
 import com.pebblify.pinit.ui.components.Avatar
+import com.pebblify.pinit.ui.components.shared.PebbleMorphingPortrait
 import com.pebblify.pinit.ui.components.BoardCard
 import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
@@ -221,7 +222,13 @@ private fun ProfileHeader(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Avatar(url = user.avatar, name = user.displayName, size = 76.dp)
+        PebbleMorphingPortrait(
+            imageUrl = user.avatar.orEmpty(),
+            fallback = user.displayName,
+            diameter = 76.dp,
+            accent = pebble.accent,
+            onAccent = pebble.onAccent,
+        )
         Spacer(Modifier.height(12.dp))
         Text(
             text = user.displayName,

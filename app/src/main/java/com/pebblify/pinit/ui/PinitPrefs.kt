@@ -3,6 +3,9 @@ package com.pebblify.pinit.ui
 /** The app's face: PebbleTube's OneGitSans, or whatever the phone uses. */
 enum class FontChoice {
     ONEGIT,
+    GOOGLE_SANS,
+    CONDENSED,
+    SERIF,
     SYSTEM,
     ;
 

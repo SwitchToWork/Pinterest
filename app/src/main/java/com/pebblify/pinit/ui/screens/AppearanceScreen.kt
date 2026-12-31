@@ -75,7 +75,7 @@ private fun ThemeMode.display(): String = name
  * style, labels and whether a drag scrubs between tabs.
  */
 @Composable
-fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit) {
+fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> Unit = {}) {
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopBar(title = "Appearance", onBack = onBack)
         Column(
@@ -101,6 +101,12 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit) {
             PebbleGroup(header = "Font") {
                 FontRow("OneGit Sans", "PebbleTube's own face", FontChoice.ONEGIT, graph)
                 PebbleDivider(startInset = 18.dp)
+                FontRow("Google Sans Flex", "Google's flexible face", FontChoice.GOOGLE_SANS, graph)
+                PebbleDivider(startInset = 18.dp)
+                FontRow("Condensed", "The phone's condensed sans", FontChoice.CONDENSED, graph)
+                PebbleDivider(startInset = 18.dp)
+                FontRow("Serif", "The phone's serif", FontChoice.SERIF, graph)
+                PebbleDivider(startInset = 18.dp)
                 FontRow("System", "The phone's own font", FontChoice.SYSTEM, graph)
             }
 
@@ -118,6 +124,17 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit) {
                 NavLabelsRow("Selected tab only", NavLabels.SELECTED, graph)
                 PebbleDivider(startInset = 18.dp)
                 NavLabelsRow("Never", NavLabels.NEVER, graph)
+            }
+
+            Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Shapes") {
+                PebbleNavRow(
+                    title = "Shape library",
+                    subtitle = "All 35 Material 3 Expressive shapes",
+                    icon = PebblifyIcons.Category,
+                    chevron = true,
+                    onClick = onOpenShapes,
+                )
             }
 
             Spacer(Modifier.height(24.dp))

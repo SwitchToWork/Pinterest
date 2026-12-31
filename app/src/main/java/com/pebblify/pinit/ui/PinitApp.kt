@@ -36,6 +36,7 @@ import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
 import com.pebblify.pinit.ui.screens.about.AboutScreen
 import com.pebblify.pinit.ui.screens.about.DiagnosticsScreen
+import com.pebblify.pinit.ui.screens.about.ShapesScreen
 import com.pebblify.pinit.ui.screens.about.FeatureRequestsScreen
 import com.pebblify.pinit.ui.screens.about.HallOfFameScreen
 import com.pebblify.pinit.ui.screens.about.UpdateScreen
@@ -44,7 +45,7 @@ import com.pebblify.pinit.ui.screens.SettingsScreen
 import com.pebblify.pinit.ui.screens.UserScreen
 import com.pebblify.pinit.ui.theme.PinitTheme
 import com.pebblify.pinit.ui.theme.NavigationMotion
-import com.pebblify.pinit.ui.theme.PebbleFontFamily
+import com.pebblify.pinit.ui.theme.fontFamilyFor
 import com.pebblify.pinit.ui.theme.ThemeMode
 import com.pebblify.pinit.ui.pebble.pebble
 
@@ -62,6 +63,7 @@ object Routes {
     const val FEATURE_REQUESTS = "feature_requests"
     const val UPDATE = "update"
     const val DIAGNOSTICS = "diagnostics"
+    const val SHAPES = "shapes"
 
     fun pin(id: String) = "pin/$id"
 
@@ -82,7 +84,7 @@ fun PinitApp() {
             ThemeMode.SYSTEM -> systemDark
             else -> true
         }
-    val fontFamily = if (graph.fontChoice == FontChoice.SYSTEM) FontFamily.Default else PebbleFontFamily
+    val fontFamily = fontFamilyFor(graph.fontChoice)
 
     PinitTheme(mode = mode, systemDark = systemDark, fontFamily = fontFamily) {
         // MainActivity draws edge to edge, so every page has to be pushed clear of the status bar,
@@ -182,7 +184,11 @@ fun PinitApp() {
                 }
                 composable(Routes.DOWNLOADS) { DownloadsScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.APPEARANCE) {
-                    AppearanceScreen(graph = graph, onBack = { navController.popBackStack() })
+                    AppearanceScreen(
+                        graph = graph,
+                        onBack = { navController.popBackStack() },
+                        onOpenShapes = { navController.navigate(Routes.SHAPES) },
+                    )
                 }
                 composable(Routes.ABOUT) {
                     AboutScreen(
@@ -198,6 +204,7 @@ fun PinitApp() {
                 composable(Routes.HALL_OF_FAME) { HallOfFameScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.FEATURE_REQUESTS) { FeatureRequestsScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.SHAPES) { ShapesScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.DIAGNOSTICS) {
                     DiagnosticsScreen(graph = graph, onBack = { navController.popBackStack() })
                 }
