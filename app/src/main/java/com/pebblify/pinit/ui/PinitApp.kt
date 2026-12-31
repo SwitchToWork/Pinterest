@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import com.pebblify.pinit.ui.screens.onboarding.OnboardingScreen
 import com.pebblify.pinit.ui.screens.AccountScreen
 import com.pebblify.pinit.ui.pebble.PebblePage
 import androidx.compose.runtime.setValue
@@ -85,6 +86,7 @@ object Routes {
     const val APP_ICON = "app-icon"
     const val EDIT_PROFILE = "edit-profile"
     const val ACCOUNT = "account"
+    const val ONBOARDING = "onboarding"
     const val COLLAGE = "collage"
     const val CREATE_BOARD = "create-board"
 
@@ -145,7 +147,12 @@ fun PinitApp() {
         ) {
             NavHost(
                 navController = navController,
-                startDestination = if (graph.loggedIn || graph.guest) Routes.MAIN else Routes.LOGIN,
+                startDestination =
+                    when {
+                        !graph.onboarded -> Routes.ONBOARDING
+                        graph.loggedIn || graph.guest -> Routes.MAIN
+                        else -> Routes.LOGIN
+                    },
                 // PebbleTube's page motion: a page slides in over the one it came from, which
                 // drifts a quarter of the way out underneath; going back is the same slide in
                 // reverse. Critically damped, about 250 ms — never a shrink to the middle.
@@ -181,6 +188,32 @@ fun PinitApp() {
                     )
                 },
             ) {
+                composable(Routes.ONBOARDING) {
+                    PebblePage {
+                        OnboardingScreen(
+                            onFinish = {
+                                graph.finishOnboarding()
+                                navController.navigate(Routes.MAIN) {
+                                    popUpTo(Routes.ONBOARDING) { inclusive = true }
+                                }
+                            },
+                            onWithAccount = {
+                                graph.finishOnboarding()
+                                navController.navigate(Routes.LOGIN) {
+                                    popUpTo(Routes.ONBOARDING) { inclusive = true }
+                                }
+                            },
+                            onWithoutAccount = {
+                                graph.finishOnboarding()
+                                graph.browseAsGuest()
+                                guestBootstrap = true
+                                navController.navigate(Routes.MAIN) {
+                                    popUpTo(Routes.ONBOARDING) { inclusive = true }
+                                }
+                            },
+                        )
+                    }
+                }
                 composable(Routes.LOGIN) {
                     PebblePage {
                     LoginScreen(

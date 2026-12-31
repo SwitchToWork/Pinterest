@@ -50,6 +50,15 @@ class PinitGraph(context: Context) {
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
 
+    /** Whether the setup pages have been seen; they run once, on the first launch. */
+    var onboarded by mutableStateOf(prefs.getBoolean(KEY_ONBOARDED, false))
+        private set
+
+    fun finishOnboarding() {
+        onboarded = true
+        prefs.edit().putBoolean(KEY_ONBOARDED, true).apply()
+    }
+
     /** Browsing without a Pinterest account: the feed is public, the account tabs ask to sign in. */
     var guest by mutableStateOf(prefs.getBoolean(KEY_GUEST, false) && !loggedIn)
 
@@ -145,6 +154,7 @@ class PinitGraph(context: Context) {
         const val KEY_ANIM_SPEED = "anim_speed"
         const val KEY_GUEST = "guest"
         const val KEY_RECENT_PINS = "recent_pins"
+        const val KEY_ONBOARDED = "onboarded"
         const val KEY_RECENT = "recent_searches"
     }
 }
