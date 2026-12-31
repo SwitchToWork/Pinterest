@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.dp
 import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.UserSettings
 import com.pebblify.pinit.ui.components.Avatar
-import com.pebblify.pinit.ui.components.PebbleCard
-import com.pebblify.pinit.ui.components.PebbleDivider
-import com.pebblify.pinit.ui.components.PebbleGroup
-import com.pebblify.pinit.ui.components.PebbleNavRow
-import com.pebblify.pinit.ui.components.PebbleSectionLabel
+import com.pebblify.pinit.ui.pebble.PebbleCard
+import com.pebblify.pinit.ui.pebble.PebbleDivider
+import com.pebblify.pinit.ui.pebble.PebbleGroup
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
 import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.ui.pebble.PebbleRoundButton
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
