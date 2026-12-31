@@ -142,7 +142,7 @@ internal fun PebbleTabRow(
     labels: NavLabels,
     modifier: Modifier = Modifier,
     iconSize: Dp = 22.dp,
-    itemHeight: Dp = 46.dp,
+    itemHeight: Dp = 42.dp,
 ) {
     val pal = pebble
     val scope = rememberCoroutineScope()
@@ -351,7 +351,7 @@ fun PebbleNavBar(
                         WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
                     ),
                 ).padding(horizontal = PebbleDim.gutter, vertical = 8.dp)
-                .height(60.dp)
+                .height(54.dp)
                 .pebbleGlass(
                     backdrop = backdrop,
                     shape = shape,
@@ -389,7 +389,7 @@ fun PebbleFloatingNavBar(
                 // Floating over the page, it still keeps clear of the gesture bar.
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(horizontal = 44.dp, vertical = 10.dp)
-                .height(58.dp)
+                .height(52.dp)
                 .pebbleGlass(
                     backdrop = backdrop,
                     shape = shape,
