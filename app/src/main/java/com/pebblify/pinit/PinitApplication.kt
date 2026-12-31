@@ -65,12 +65,12 @@ class PinitGraph(context: Context) {
         prefs.edit().putString(KEY_FONT, choice.name).apply()
     }
 
-    fun setNavStyle(style: NavStyle) {
+    fun chooseNavStyle(style: NavStyle) {
         navStyle = style
         prefs.edit().putString(KEY_NAV_STYLE, style.name).apply()
     }
 
-    fun setNavLabels(labels: NavLabels) {
+    fun chooseNavLabels(labels: NavLabels) {
         navLabels = labels
         prefs.edit().putString(KEY_NAV_LABELS, labels.name).apply()
     }

@@ -193,7 +193,7 @@ private fun NavStyleRow(name: String, hint: String, style: NavStyle, graph: Pini
                 Icon(imageVector = PebblifyIcons.Check, contentDescription = "Selected", tint = pebble.accent)
             }
         },
-        onClick = { graph.setNavStyle(style) },
+        onClick = { graph.chooseNavStyle(style) },
     )
 }
 
@@ -206,6 +206,6 @@ private fun NavLabelsRow(name: String, labels: NavLabels, graph: PinitGraph) {
                 Icon(imageVector = PebblifyIcons.Check, contentDescription = "Selected", tint = pebble.accent)
             }
         },
-        onClick = { graph.setNavLabels(labels) },
+        onClick = { graph.chooseNavLabels(labels) },
     )
 }
