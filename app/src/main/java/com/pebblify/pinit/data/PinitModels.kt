@@ -121,7 +121,10 @@ fun parsePin(o: JsonObject): Pin? {
     val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null
     val images = o.obj("images")
     val slides = slidesOf(o)
-    val feed = pickImage(images, FEED_BUCKETS) ?: slides.firstOrNull() ?: return null
+    val feed =
+        pickImage(images, FEED_BUCKETS)
+            ?: slides.firstOrNull()?.let { ImageRef(it.url, it.width, it.height) }
+            ?: return null
     val original = pickImage(images, DETAIL_BUCKETS) ?: feed
     val pinner = o.obj("pinner")
     val aggregated = o.obj("aggregated_pin_data")
