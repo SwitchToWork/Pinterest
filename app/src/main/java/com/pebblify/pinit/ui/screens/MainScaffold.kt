@@ -32,7 +32,8 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
             listOf(
                 PebbleNavEntry(PebblifyIcons.Home, "Home"),
                 PebbleNavEntry(PebblifyIcons.Search, "Search"),
-                PebbleNavEntry(PebblifyIcons.Bookmark, "Saved"),
+                PebbleNavEntry(PebblifyIcons.Add, "Create"),
+                PebbleNavEntry(PebblifyIcons.CircleNotifications, "Activity"),
                 PebbleNavEntry(PebblifyIcons.Person, "Profile"),
             )
         }
@@ -65,10 +66,12 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                         )
                     }
                     2 -> {
-                        SavedScreen(
+                        CreatePinScreen(graph = graph)
+                    }
+                    3 -> {
+                        NotificationsScreen(
                             graph = graph,
-                            onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
-                            onOpenPin = { navController.navigate(Routes.pin(it.id)) },
+                            onOpenPin = { navController.navigate(Routes.pin(it)) },
                         )
                     }
                     else -> {
@@ -77,6 +80,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
                             onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                            onOpenSaved = { navController.navigate(Routes.SAVED) },
                         )
                     }
                 }

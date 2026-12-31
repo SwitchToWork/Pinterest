@@ -28,6 +28,21 @@ class PinitGraph(context: Context) {
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
 
+    /** Recent searches, newest first. */
+    fun recentSearches(): List<String> =
+        prefs.getString(KEY_RECENT, "").orEmpty().split("\n").filter { it.isNotBlank() }
+
+    fun addRecentSearch(query: String) {
+        val clean = query.trim()
+        if (clean.isBlank()) return
+        val next = (listOf(clean) + recentSearches().filter { it != clean }).take(10)
+        prefs.edit().putString(KEY_RECENT, next.joinToString("\n")).apply()
+    }
+
+    fun clearRecentSearches() {
+        prefs.edit().remove(KEY_RECENT).apply()
+    }
+
     fun setTheme(choice: ThemeChoice) {
         themeChoice = choice
         prefs.edit().putString(KEY_THEME, choice.name).apply()
@@ -35,6 +50,7 @@ class PinitGraph(context: Context) {
 
     private companion object {
         const val KEY_THEME = "theme"
+        const val KEY_RECENT = "recent_searches"
     }
 }
 

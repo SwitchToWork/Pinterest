@@ -46,7 +46,12 @@ import kotlinx.coroutines.launch
 
 /** The account's own boards, and the way to start a new one. */
 @Composable
-fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin) -> Unit) {
+fun SavedScreen(
+    graph: PinitGraph,
+    onOpenBoard: (Board) -> Unit,
+    onOpenPin: (Pin) -> Unit,
+    onBack: (() -> Unit)? = null,
+) {
     var boards by remember { mutableStateOf(listOf<Board>()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -68,16 +73,18 @@ fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopAppBar(
-            title = "Saved",
-            actions = {
-                PebbleRoundButton(
-                    icon = PebblifyIcons.Add,
-                    description = "New board",
-                    onClick = { showCreate = true },
-                )
-            },
-        )
+        val addBoard: @Composable () -> Unit = {
+            PebbleRoundButton(
+                icon = PebblifyIcons.Add,
+                description = "New board",
+                onClick = { showCreate = true },
+            )
+        }
+        if (onBack != null) {
+            PebbleTopBar(title = "Saved boards", onBack = onBack, actions = { addBoard() })
+        } else {
+            PebbleTopAppBar(title = "Saved", actions = { addBoard() })
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 loading && boards.isEmpty() -> LoadingBox()
@@ -163,6 +170,8 @@ fun BoardScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableStateOf(0) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.boardPins(boardId, boardUrl, bookmark) } }
 
@@ -183,7 +192,20 @@ fun BoardScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopBar(title = board?.name ?: "Board", onBack = onBack)
+        PebbleTopBar(
+            title = board?.name ?: "Board",
+            onBack = onBack,
+            actions = {
+                val current = board
+                if (current != null && current.ownerUsername == graph.session.username) {
+                    PebbleRoundButton(
+                        icon = PebblifyIcons.Trash,
+                        description = "Delete board",
+                        onClick = { confirmDelete = true },
+                    )
+                }
+            },
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val loaded = board
             when {
@@ -229,5 +251,45 @@ fun BoardScreen(
                 }
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            containerColor = pebble.card,
+            title = { Text(text = "Delete this board?", style = PebbleType.sheetTitle, color = pebble.ink) },
+            text = {
+                Text(
+                    text = "Deleting a board also deletes the pins saved in it. This cannot be undone.",
+                    style = PebbleType.body,
+                    color = pebble.muted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (!deleting) {
+                            deleting = true
+                            scope.launch {
+                                try {
+                                    graph.client.deleteBoard(boardId)
+                                    confirmDelete = false
+                                    onBack()
+                                } catch (e: Exception) {
+                                    error = e.message ?: "Could not delete the board"
+                                    confirmDelete = false
+                                }
+                                deleting = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(text = "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(text = "Cancel") }
+            },
+        )
     }
 }

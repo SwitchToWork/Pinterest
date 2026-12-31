@@ -27,6 +27,7 @@ import com.pebblify.pinit.ui.screens.BoardScreen
 import com.pebblify.pinit.ui.screens.LoginScreen
 import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
+import com.pebblify.pinit.ui.screens.SavedScreen
 import com.pebblify.pinit.ui.screens.SettingsScreen
 import com.pebblify.pinit.ui.screens.UserScreen
 import com.pebblify.pinit.ui.theme.PinitTheme
@@ -38,6 +39,7 @@ object Routes {
     const val LOGIN = "login"
     const val MAIN = "main"
     const val SETTINGS = "settings"
+    const val SAVED = "saved"
 
     fun pin(id: String) = "pin/$id"
 
@@ -125,6 +127,14 @@ fun PinitApp() {
                         username = username,
                         onBack = { navController.popBackStack() },
                         onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
+                    )
+                }
+                composable(Routes.SAVED) {
+                    SavedScreen(
+                        graph = graph,
+                        onBack = { navController.popBackStack() },
+                        onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
+                        onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                     )
                 }
                 composable(Routes.SETTINGS) {

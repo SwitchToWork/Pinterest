@@ -355,6 +355,125 @@ class PinterestClient(private val session: PinitSession) {
         return parseUser(data)
     }
 
+    // ------------------------------------------------------------- actions
+
+    /** Follows or unfollows a user. */
+    suspend fun followUser(userId: String, follow: Boolean) {
+        val options = buildJsonObject { put("user_id", userId) }
+        resource("UserFollowResource", if (follow) "create" else "delete", options, "/", post = true)
+    }
+
+    /** Likes or unlikes a pin. */
+    suspend fun likePin(pinId: String, like: Boolean) {
+        val options = buildJsonObject { put("pin_id", pinId) }
+        resource("PinLikeResource", if (like) "create" else "delete", options, "/pin/$pinId/", post = true)
+    }
+
+    suspend fun deletePin(pinId: String) {
+        val options = buildJsonObject { put("id", pinId) }
+        resource("PinResource", "delete", options, "/pin/$pinId/", post = true)
+    }
+
+    /** Edits a pin's text and, when [boardId] is given, moves it to that board. */
+    suspend fun updatePin(pinId: String, title: String, description: String, boardId: String?) {
+        val options =
+            buildJsonObject {
+                put("id", pinId)
+                put("title", title)
+                put("description", description)
+                if (boardId != null) put("board_id", boardId)
+            }
+        resource("PinResource", "update", options, "/pin/$pinId/", post = true)
+    }
+
+    /** Creates a pin on a board from an image link. */
+    suspend fun createPin(imageUrl: String, title: String, description: String, link: String?, boardId: String) {
+        val options =
+            buildJsonObject {
+                put("board_id", boardId)
+                put("image_url", imageUrl)
+                put("title", title)
+                put("description", description)
+                if (!link.isNullOrBlank()) put("link", link)
+            }
+        resource("PinResource", "create", options, "/pin-creation-tool/", post = true)
+    }
+
+    suspend fun updateBoard(boardId: String, name: String, description: String) {
+        val options =
+            buildJsonObject {
+                put("board_id", boardId)
+                put("name", name)
+                put("description", description)
+            }
+        resource("BoardResource", "update", options, "/", post = true)
+    }
+
+    suspend fun deleteBoard(boardId: String) {
+        val options = buildJsonObject { put("board_id", boardId) }
+        resource("BoardResource", "delete", options, "/", post = true)
+    }
+
+    suspend fun boardSections(boardId: String): List<BoardSection> {
+        val options = buildJsonObject { put("board_id", boardId) }
+        val response = resource("BoardSectionsResource", "get", options, "/")
+        val items = response["data"] as? JsonArray ?: return emptyList()
+        return items.mapNotNull { (it as? JsonObject)?.let(::parseSection) }
+    }
+
+    /** The pins on a profile's grid. */
+    suspend fun userPins(username: String, bookmark: String? = null): Page<Pin> {
+        val options =
+            buildJsonObject {
+                put("username", username)
+                put("field_set_key", "grid_item")
+                put("is_own_profile_pins", false)
+                put("page_size", 25)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val response = resource("UserPinsResource", "get", options, "/$username/")
+        return Page(pinsFrom(response["data"]), response.bookmark())
+    }
+
+    suspend fun followers(username: String): List<User> {
+        val options =
+            buildJsonObject {
+                put("username", username)
+                put("page_size", 50)
+            }
+        val response = resource("UserFollowersResource", "get", options, "/$username/followers/")
+        return usersFrom(response["data"])
+    }
+
+    suspend fun following(username: String): List<User> {
+        val options =
+            buildJsonObject {
+                put("username", username)
+                put("page_size", 50)
+            }
+        val response = resource("UserFollowingResource", "get", options, "/$username/following/")
+        return usersFrom(response["data"])
+    }
+
+    /** The account's notifications feed. */
+    suspend fun notifications(bookmark: String? = null): Page<PinitNotification> {
+        val options =
+            buildJsonObject {
+                put("field_set_key", "default")
+                put("page_size", 25)
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val response = resource("NewsHubResource", "get", options, "/notifications/")
+        val data = response["data"]
+        val items =
+            when (data) {
+                is JsonArray -> data
+                is JsonObject -> data.arr("results") ?: data.arr("notifications") ?: buildJsonArray { }
+                else -> buildJsonArray { }
+            }
+        return Page(items.mapNotNull { (it as? JsonObject)?.let(::parseNotification) }, response.bookmark())
+    }
+
     // ------------------------------------------------------------- plumbing
 
     private suspend fun resource(

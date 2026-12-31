@@ -46,7 +46,9 @@ import com.pebblify.pinit.ui.components.PinGrid
 import com.pebblify.pinit.ui.components.UserRow
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.ui.pebble.PebbleSearchField
+import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
 import com.pebblify.pinit.ui.pebble.PebbleSegmented
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
 import com.pebblify.pinit.ui.pebble.PebbleType
@@ -70,6 +72,7 @@ fun SearchScreen(
     var submitted by rememberSaveable { mutableStateOf("") }
     var tab by rememberSaveable { mutableStateOf(0) }
     var suggestions by remember { mutableStateOf(listOf<String>()) }
+    var recent by remember { mutableStateOf(graph.recentSearches()) }
 
     val pinState = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.searchPins(submitted, bookmark) } }
     val boardState = remember { FeedState<Board>({ it.id }) { bookmark -> graph.client.searchBoards(submitted, bookmark) } }
@@ -79,6 +82,8 @@ fun SearchScreen(
     fun submit() {
         submitted = query.trim()
         suggestions = emptyList()
+        graph.addRecentSearch(submitted)
+        recent = graph.recentSearches()
     }
 
     // A topic chip on Home arrives here as a ready-made query.
@@ -136,6 +141,36 @@ fun SearchScreen(
                                         query = suggestion
                                         submitted = suggestion
                                         suggestions = emptyList()
+                                        graph.addRecentSearch(suggestion)
+                                        recent = graph.recentSearches()
+                                    },
+                                )
+                            }
+                        }
+                    } else if (recent.isNotEmpty()) {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            item {
+                                PebbleSectionLabel(
+                                    text = "Recent searches",
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    trailing = {
+                                        PebblePill(
+                                            text = "Clear",
+                                            onClick = {
+                                                graph.clearRecentSearches()
+                                                recent = emptyList()
+                                            },
+                                        )
+                                    },
+                                )
+                            }
+                            items(recent) { term ->
+                                PebbleNavRow(
+                                    title = term,
+                                    icon = PebblifyIcons.Clock,
+                                    onClick = {
+                                        query = term
+                                        submitted = term
                                     },
                                 )
                             }

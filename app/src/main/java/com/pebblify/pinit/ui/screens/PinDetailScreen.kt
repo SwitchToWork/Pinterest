@@ -2,6 +2,7 @@ package com.pebblify.pinit.ui.screens
 
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.data.Comment
 import com.pebblify.pinit.data.Pin
+import com.pebblify.pinit.data.savePinImage
 import com.pebblify.pinit.ui.components.Avatar
 import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
@@ -86,6 +88,8 @@ fun PinDetailScreen(
     var commentText by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
+    var liked by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
 
     LaunchedEffect(pinId, reload) {
         loading = true
@@ -93,6 +97,7 @@ fun PinDetailScreen(
         try {
             val loaded = graph.client.pin(pinId)
             pin = loaded
+            liked = loaded.liked
             loading = false
             val aggregated = loaded.aggregatedPinId
             if (aggregated != null) {
@@ -188,6 +193,79 @@ fun PinDetailScreen(
                                         text = "Visit link",
                                         onClick = { uriHandler.openUri(loaded.link) },
                                         icon = PebblifyIcons.ArrowOutward,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PebblePill(
+                                    text = if (liked) "Liked" else "Like",
+                                    selected = liked,
+                                    icon = if (liked) PebblifyIcons.HeartFilled else PebblifyIcons.Heart,
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                graph.client.likePin(loaded.id, !liked)
+                                                liked = !liked
+                                            } catch (e: Exception) {
+                                                Toast
+                                                    .makeText(context, e.message ?: "Could not update the like", Toast.LENGTH_SHORT)
+                                                    .show()
+                                            }
+                                        }
+                                    },
+                                )
+                                PebbleRoundButton(
+                                    icon = PebblifyIcons.Share,
+                                    description = "Share",
+                                    onClick = {
+                                        val send =
+                                            Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, loaded.webUrl)
+                                            }
+                                        context.startActivity(Intent.createChooser(send, "Share pin"))
+                                    },
+                                )
+                                PebbleRoundButton(
+                                    icon = PebblifyIcons.Download,
+                                    description = "Download image",
+                                    onClick = {
+                                        scope.launch {
+                                            val saved = savePinImage(context, loaded.originalUrl)
+                                            Toast
+                                                .makeText(
+                                                    context,
+                                                    if (saved) "Saved to Pictures/Pinit" else "Could not save the image",
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                        }
+                                    },
+                                )
+                                if (loaded.pinnerUsername == graph.session.username) {
+                                    PebbleRoundButton(
+                                        icon = PebblifyIcons.Trash,
+                                        description = "Delete pin",
+                                        onClick = {
+                                            if (!deleting) {
+                                                deleting = true
+                                                scope.launch {
+                                                    try {
+                                                        graph.client.deletePin(loaded.id)
+                                                        onBack()
+                                                    } catch (e: Exception) {
+                                                        Toast
+                                                            .makeText(context, e.message ?: "Could not delete the pin", Toast.LENGTH_SHORT)
+                                                            .show()
+                                                    }
+                                                    deleting = false
+                                                }
+                                            }
+                                        },
                                     )
                                 }
                             }

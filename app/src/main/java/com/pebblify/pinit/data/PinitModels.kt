@@ -29,6 +29,8 @@ data class Pin(
     val comments: Int,
     val aggregatedPinId: String?,
     val isVideo: Boolean,
+    val liked: Boolean = false,
+    val reactions: Int = 0,
 ) {
     /** Width over height, clamped so a broken image cannot collapse a card. */
     val ratio: Float
@@ -52,6 +54,7 @@ data class Board(
 }
 
 data class User(
+    val id: String = "",
     val username: String,
     val fullName: String,
     val avatar: String?,
@@ -120,6 +123,8 @@ fun parsePin(o: JsonObject): Pin? {
         comments = comments,
         aggregatedPinId = aggregated?.str("id"),
         isVideo = o.bool("is_video") == true || o["videos"] != null,
+        liked = (o.int("reaction_by_me") ?: 0) > 0,
+        reactions = o.int("total_reaction_count") ?: reactionTotal(o),
     )
 }
 
@@ -144,6 +149,7 @@ fun parseBoard(o: JsonObject): Board? {
 
 fun parseUser(o: JsonObject): User =
     User(
+        id = o.str("id").orEmpty(),
         username = o.str("username").orEmpty(),
         fullName = o.str("full_name").orEmpty(),
         avatar =
@@ -192,3 +198,62 @@ internal fun usersFrom(data: JsonElement?): List<User> =
         is JsonObject -> data.arr("results")?.mapNotNull { (it as? JsonObject)?.let(::parseUser) }.orEmpty()
         else -> emptyList()
     }
+
+/** The sum of every reaction type Pinterest counts on a pin. */
+private fun reactionTotal(o: JsonObject): Int {
+    val counts = o.obj("reaction_counts") ?: return 0
+    return counts.values.sumOf { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0 }
+}
+
+/** One entry of the notifications feed. */
+data class PinitNotification(
+    val id: String,
+    val type: String,
+    val text: String,
+    val actorName: String,
+    val actorUsername: String,
+    val actorAvatar: String?,
+    val pinId: String?,
+    val createdAt: String,
+)
+
+fun parseNotification(o: JsonObject): PinitNotification? {
+    val id = o.str("id") ?: o.str("notification_id") ?: return null
+    val type = o.str("type") ?: o.str("news_type") ?: ""
+    val text =
+        o.str("text")
+            ?: o.str("message")
+            ?: o.str("title")
+            ?: o.str("description")
+            ?: ""
+    val user = o.obj("user") ?: o.arr("actors")?.firstOrNull()?.let { it as? JsonObject }
+    val pin = o.obj("pin") ?: o.obj("target_pin")
+    return PinitNotification(
+        id = id,
+        type = type,
+        text = text,
+        actorName = user?.str("full_name").orEmpty(),
+        actorUsername = user?.str("username").orEmpty(),
+        actorAvatar = user?.str("image_small_url") ?: user?.str("image_xlarge_url"),
+        pinId = pin?.str("id") ?: o.str("pin_id") ?: o.obj("aggregated_pin_data")?.str("id"),
+        createdAt = o.str("created_at") ?: o.str("timestamp").orEmpty(),
+    )
+}
+
+/** A board section. */
+data class BoardSection(
+    val id: String,
+    val name: String,
+    val slug: String,
+    val pinCount: Int,
+)
+
+fun parseSection(o: JsonObject): BoardSection? {
+    val id = o.str("id") ?: return null
+    return BoardSection(
+        id = id,
+        name = o.str("title") ?: o.str("name").orEmpty(),
+        slug = o.str("slug").orEmpty(),
+        pinCount = o.int("pin_count") ?: 0,
+    )
+}

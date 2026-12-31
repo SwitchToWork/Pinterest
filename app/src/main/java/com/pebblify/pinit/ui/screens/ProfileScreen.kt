@@ -1,7 +1,5 @@
 package com.pebblify.pinit.ui.screens
 
-import com.pebblify.pinit.ui.pebble.PebblifyIcons
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,18 +30,26 @@ import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.data.Pin
 import com.pebblify.pinit.data.User
+import com.pebblify.pinit.ui.FeedState
 import com.pebblify.pinit.ui.components.Avatar
 import com.pebblify.pinit.ui.components.BoardCard
 import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
+import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
+import com.pebblify.pinit.ui.components.PinGrid
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.ui.pebble.PebbleRoundButton
 import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
+import com.pebblify.pinit.ui.pebble.PebbleSegmented
 import com.pebblify.pinit.ui.pebble.PebbleStat
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
-import com.pebblify.pinit.ui.pebble.PebbleType
-import com.pebblify.pinit.ui.pebble.pebble
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+import com.pebblify.pinit.ui.theme.PebbleType
+import com.pebblify.pinit.ui.theme.pebble
+import kotlinx.coroutines.launch
 
 /** The signed-in account: who you are, your numbers, and your boards. */
 @Composable
@@ -51,6 +58,7 @@ fun ProfileScreen(
     onOpenBoard: (Board) -> Unit,
     onOpenPin: (Pin) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSaved: () -> Unit,
 ) {
     var user by remember { mutableStateOf<User?>(null) }
     var boards by remember { mutableStateOf(listOf<Board>()) }
@@ -91,25 +99,38 @@ fun ProfileScreen(
                 loading && loaded == null -> LoadingBox()
                 loaded == null && error != null -> ErrorBox(error.orEmpty(), { reload += 1 })
                 loaded == null -> EmptyBox("Not signed in", "Sign in again from Settings.")
-                else -> ProfileBoards(user = loaded, boards = boards, onOpenBoard = onOpenBoard)
+                else -> {
+                    ProfileBoards(
+                        user = loaded,
+                        boards = boards,
+                        onOpenBoard = onOpenBoard,
+                        onOpenSaved = onOpenSaved,
+                    )
+                }
             }
         }
     }
 }
 
-/** Someone else's profile: their numbers and their public boards. */
+/** Someone else's profile: their numbers, a Follow button, their pins and their public boards. */
 @Composable
 fun UserScreen(
     graph: PinitGraph,
     username: String,
     onBack: () -> Unit,
     onOpenBoard: (Board) -> Unit,
+    onOpenPin: (Pin) -> Unit,
 ) {
     var user by remember { mutableStateOf<User?>(null) }
     var boards by remember { mutableStateOf(listOf<Board>()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(0) }
+    var following by remember { mutableStateOf(false) }
+    var followBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val pins = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.userPins(username, bookmark) } }
 
     LaunchedEffect(username, reload) {
         loading = true
@@ -118,10 +139,12 @@ fun UserScreen(
             val loaded = graph.client.user(username)
             user = loaded
             boards = runCatching { graph.client.boards(loaded.username.ifBlank { username }) }.getOrDefault(emptyList())
+            loading = false
+            pins.refresh()
         } catch (e: Exception) {
             error = e.message ?: "Could not load this profile"
+            loading = false
         }
-        loading = false
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -132,14 +155,117 @@ fun UserScreen(
                 loading && loaded == null -> LoadingBox()
                 loaded == null && error != null -> ErrorBox(error.orEmpty(), { reload += 1 })
                 loaded == null -> EmptyBox("Profile not found", "This account could not be loaded.")
-                else -> ProfileBoards(user = loaded, boards = boards, onOpenBoard = onOpenBoard)
+                else -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        ProfileHeader(
+                            user = loaded,
+                            onFollow = {
+                                if (!followBusy && loaded.id.isNotBlank()) {
+                                    followBusy = true
+                                    scope.launch {
+                                        try {
+                                            graph.client.followUser(loaded.id, !following)
+                                            following = !following
+                                        } catch (_: Exception) {
+                                        }
+                                        followBusy = false
+                                    }
+                                }
+                            },
+                            following = following,
+                        )
+                        PebbleSegmented(
+                            options = listOf("Pins", "Boards"),
+                            selected = tab,
+                            onSelect = { tab = it },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            if (tab == 0) {
+                                when {
+                                    pins.items.isEmpty() && pins.error != null -> {
+                                        ErrorBox(pins.error.orEmpty(), { scope.launch { pins.refresh() } })
+                                    }
+                                    pins.items.isEmpty() && pins.loading -> LoadingBox()
+                                    pins.items.isEmpty() -> EmptyBox("No pins yet", "This account has not pinned anything.")
+                                    else -> {
+                                        PinGrid(
+                                            pins = pins.items,
+                                            onOpen = onOpenPin,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                            footer = { FeedFooter(state = pins, scope = scope) },
+                                        )
+                                    }
+                                }
+                            } else {
+                                BoardGrid(boards = boards, onOpenBoard = onOpenBoard)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) -> Unit) {
+private fun ProfileHeader(
+    user: User,
+    following: Boolean = false,
+    onFollow: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Avatar(url = user.avatar, name = user.displayName, size = 76.dp)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = user.displayName,
+            style = PebbleType.sheetTitle,
+            color = pebble.ink,
+            textAlign = TextAlign.Center,
+        )
+        Text(text = "@${user.username}", style = PebbleType.caption, color = pebble.muted)
+        if (user.about.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = user.about,
+                style = PebbleType.body,
+                color = pebble.muted,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PebbleStat(value = user.pins.toString(), label = "Pins", modifier = Modifier.weight(1f))
+            PebbleStat(value = user.followers.toString(), label = "Followers", modifier = Modifier.weight(1f))
+            PebbleStat(value = user.following.toString(), label = "Following", modifier = Modifier.weight(1f))
+        }
+        if (onFollow != null) {
+            Spacer(Modifier.height(12.dp))
+            PebblePill(
+                text = if (following) "Following" else "Follow",
+                selected = following,
+                icon = if (following) PebblifyIcons.Check else PebblifyIcons.PersonAdd,
+                onClick = onFollow,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun ProfileBoards(
+    user: User,
+    boards: List<Board>,
+    onOpenBoard: (Board) -> Unit,
+    onOpenSaved: () -> Unit,
+) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
@@ -147,57 +273,15 @@ private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) 
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }) { ProfileHeader(user = user) }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Avatar(url = user.avatar, name = user.displayName, size = 76.dp)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = user.displayName,
-                    style = PebbleType.sheetTitle,
-                    color = pebble.ink,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = "@${user.username}",
-                    style = PebbleType.caption,
-                    color = pebble.muted,
-                )
-                if (user.about.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = user.about,
-                        style = PebbleType.body,
-                        color = pebble.muted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PebbleStat(
-                        value = user.pins.toString(),
-                        label = "Pins",
-                        modifier = Modifier.weight(1f),
-                    )
-                    PebbleStat(
-                        value = user.followers.toString(),
-                        label = "Followers",
-                        modifier = Modifier.weight(1f),
-                    )
-                    PebbleStat(
-                        value = user.following.toString(),
-                        label = "Following",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-            }
+            PebbleNavRow(
+                title = "Saved boards",
+                subtitle = "${boards.size} ${if (boards.size == 1) "board" else "boards"} · create and manage them",
+                icon = PebblifyIcons.Bookmark,
+                chevron = true,
+                onClick = onOpenSaved,
+            )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             PebbleSectionLabel(text = "Boards", modifier = Modifier.padding(top = 4.dp))
@@ -205,13 +289,32 @@ private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) 
         if (boards.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "No public boards yet.",
+                    text = "No boards yet.",
                     style = PebbleType.body,
                     color = pebble.muted,
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
             }
         }
+        items(boards, key = { it.id }) { board ->
+            BoardCard(board = board, onClick = { onOpenBoard(board) })
+        }
+    }
+}
+
+@Composable
+private fun BoardGrid(boards: List<Board>, onOpenBoard: (Board) -> Unit) {
+    if (boards.isEmpty()) {
+        EmptyBox("No public boards yet", "This account has no public boards.")
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         items(boards, key = { it.id }) { board ->
             BoardCard(board = board, onClick = { onOpenBoard(board) })
         }
