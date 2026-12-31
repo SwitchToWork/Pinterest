@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.shared.PebbleChip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +81,7 @@ fun SearchScreen(
     var suggestions by remember { mutableStateOf(listOf<String>()) }
     var recent by remember { mutableStateOf(graph.recentSearches()) }
     var recentPins by remember { mutableStateOf(graph.recentPins()) }
+    val taste = remember { com.pebblify.pinit.ui.taste.readTaste(graph) }
 
     val pinState = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.searchPins(submitted, bookmark) } }
     val boardState = remember { FeedState<Board>({ it.id }) { bookmark -> graph.client.searchBoards(submitted, bookmark) } }
@@ -152,8 +156,39 @@ fun SearchScreen(
                                 )
                             }
                         }
-                    } else if (recent.isNotEmpty() || recentPins.isNotEmpty()) {
+                    } else if (recent.isNotEmpty() || recentPins.isNotEmpty() || taste.topics.isNotEmpty()) {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            // The topics the taste profile is built from, a tap away: the same
+                            // "picked for you" the feed is made of, on the search page.
+                            if (taste.topics.isNotEmpty()) {
+                                item {
+                                    PebbleSectionLabel(
+                                        text = "Picked for you",
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                }
+                                item {
+                                    androidx.compose.foundation.layout.FlowRow(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        taste.topics.take(8).forEach { topic ->
+                                            PebbleChip(
+                                                label = topic,
+                                                selected = false,
+                                                onClick = {
+                                                    query = topic
+                                                    submitted = topic
+                                                    graph.addRecentSearch(topic)
+                                                    recent = graph.recentSearches()
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                                item { Spacer(Modifier.height(8.dp)) }
+                            }
                             if (recentPins.isNotEmpty()) {
                                 item {
                                     PebbleSectionLabel(

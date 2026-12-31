@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import com.pebblify.pinit.ui.taste.TasteScreen
 import com.pebblify.pinit.ui.screens.LocalBoardScreen
 import com.pebblify.pinit.ui.screens.LocalSavedScreen
 import com.pebblify.pinit.ui.screens.onboarding.OnboardingScreen
@@ -89,6 +90,7 @@ object Routes {
     const val EDIT_PROFILE = "edit-profile"
     const val ACCOUNT = "account"
     const val ONBOARDING = "onboarding"
+    const val TASTE = "taste"
     const val COLLAGE = "collage"
     const val CREATE_BOARD = "create-board"
 
@@ -427,6 +429,9 @@ fun PinitApp() {
                 
                     }
                 }
+                composable(Routes.TASTE) {
+                    PebblePage { TasteScreen(graph = graph, onBack = { navController.popBackStack() }) }
+                }
                 composable(Routes.SETTINGS) {
                     PebblePage {
                     SettingsScreen(
@@ -437,6 +442,7 @@ fun PinitApp() {
                         onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                         onOpenAppIcon = { navController.navigate(Routes.APP_ICON) },
                         onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
+                        onOpenTaste = { navController.navigate(Routes.TASTE) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

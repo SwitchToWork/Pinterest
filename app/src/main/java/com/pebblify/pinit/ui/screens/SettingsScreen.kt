@@ -48,6 +48,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSignedOut: () -> Unit,
     onOpenAccount: () -> Unit = {},
+    onOpenTaste: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
@@ -102,6 +103,14 @@ fun SettingsScreen(
                 subtitle = "Signed in on this device",
                 chevron = false,
                 onClick = {},
+            ),
+            SettingEntry(
+                group = "Account",
+                title = "Your taste",
+                subtitle = "The persona and the shape your saves add up to",
+                icon = PebblifyIcons.Spark,
+                chevron = true,
+                onClick = onOpenTaste,
             ),
             SettingEntry(
                 group = "Account",
