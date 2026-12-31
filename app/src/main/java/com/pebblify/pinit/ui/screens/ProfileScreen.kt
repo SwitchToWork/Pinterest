@@ -16,8 +16,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +36,11 @@ import com.pebblify.pinit.ui.components.BoardCard
 import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.LoadingBox
-import com.pebblify.pinit.ui.components.PinitTopBar
+import com.pebblify.pinit.ui.pebble.PebbleRoundButton
+import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
+import com.pebblify.pinit.ui.pebble.PebbleStat
+import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
+import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.theme.PebbleType
 import com.pebblify.pinit.ui.theme.pebble
 
@@ -73,33 +75,23 @@ fun ProfileScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Profile",
-                style = PebbleType.title,
-                color = pebble.ink,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onOpenSettings) {
-                Icon(imageVector = Icons.Rounded.Settings, contentDescription = "Settings", tint = pebble.ink)
-            }
-        }
+        PebbleTopAppBar(
+            title = "Profile",
+            actions = {
+                PebbleRoundButton(
+                    icon = Icons.Rounded.Settings,
+                    description = "Settings",
+                    onClick = onOpenSettings,
+                )
+            },
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val loaded = user
             when {
                 loading && loaded == null -> LoadingBox()
                 loaded == null && error != null -> ErrorBox(error.orEmpty(), { reload += 1 })
                 loaded == null -> EmptyBox("Not signed in", "Sign in again from Settings.")
-                else -> {
-                    ProfileBoards(
-                        user = loaded,
-                        boards = boards,
-                        onOpenBoard = onOpenBoard,
-                    )
-                }
+                else -> ProfileBoards(user = loaded, boards = boards, onOpenBoard = onOpenBoard)
             }
         }
     }
@@ -133,20 +125,14 @@ fun UserScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PinitTopBar(title = "@$username", onBack = onBack)
+        PebbleTopBar(title = "@$username", onBack = onBack)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val loaded = user
             when {
                 loading && loaded == null -> LoadingBox()
                 loaded == null && error != null -> ErrorBox(error.orEmpty(), { reload += 1 })
                 loaded == null -> EmptyBox("Profile not found", "This account could not be loaded.")
-                else -> {
-                    ProfileBoards(
-                        user = loaded,
-                        boards = boards,
-                        onOpenBoard = onOpenBoard,
-                    )
-                }
+                else -> ProfileBoards(user = loaded, boards = boards, onOpenBoard = onOpenBoard)
             }
         }
     }
@@ -157,7 +143,7 @@ private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -167,7 +153,7 @@ private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) 
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Avatar(url = user.avatar, name = user.displayName, size = 76.dp)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = user.displayName,
                     style = PebbleType.sheetTitle,
@@ -189,25 +175,32 @@ private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) 
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Stat(label = "Pins", value = user.pins)
-                    Stat(label = "Followers", value = user.followers)
-                    Stat(label = "Following", value = user.following)
+                    PebbleStat(
+                        value = user.pins.toString(),
+                        label = "Pins",
+                        modifier = Modifier.weight(1f),
+                    )
+                    PebbleStat(
+                        value = user.followers.toString(),
+                        label = "Followers",
+                        modifier = Modifier.weight(1f),
+                    )
+                    PebbleStat(
+                        value = user.following.toString(),
+                        label = "Following",
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                text = "Boards",
-                style = PebbleType.section,
-                color = pebble.muted,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
-            )
+            PebbleSectionLabel(text = "Boards", modifier = Modifier.padding(top = 4.dp))
         }
         if (boards.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -222,13 +215,5 @@ private fun ProfileBoards(user: User, boards: List<Board>, onOpenBoard: (Board) 
         items(boards, key = { it.id }) { board ->
             BoardCard(board = board, onClick = { onOpenBoard(board) })
         }
-    }
-}
-
-@Composable
-private fun Stat(label: String, value: Int) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = value.toString(), style = PebbleType.stat, color = pebble.ink)
-        Text(text = label, style = PebbleType.statLabel, color = pebble.muted)
     }
 }

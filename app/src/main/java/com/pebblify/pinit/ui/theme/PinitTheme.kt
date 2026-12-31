@@ -2,7 +2,9 @@ package com.pebblify.pinit.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -142,6 +144,7 @@ enum class ThemeChoice {
 fun pebbleColorScheme(dark: Boolean, pitchBlack: Boolean = false): ColorScheme =
     PebblePalette.sage(dark = dark || pitchBlack, pitchBlack = pitchBlack).toColorScheme()
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PinitTheme(
     darkTheme: Boolean,
@@ -152,12 +155,14 @@ fun PinitTheme(
     val scheme = remember(pal) { pal.toColorScheme() }
     val shapes = pebbleShapes()
     val typography = pebbleTypography(FontFamily.Default)
-    ProvidePebblePal(pal) {
-        MaterialTheme(
-            colorScheme = scheme,
-            shapes = shapes,
-            typography = typography,
-            content = content,
-        )
+    // Material 3 Expressive: the same motion scheme PebbleTube runs on — springs on every
+    // expanding control, so a chip, a sheet and a tab move the way the rest of the app family does.
+    MaterialExpressiveTheme(
+        colorScheme = scheme,
+        motionScheme = MotionScheme.expressive(),
+        typography = typography,
+        shapes = shapes,
+    ) {
+        ProvidePebblePal(pal, content = content)
     }
 }

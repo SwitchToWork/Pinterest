@@ -1,39 +1,32 @@
 package com.pebblify.pinit.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.pebblify.pinit.BuildConfig
 import com.pebblify.pinit.PinitGraph
-import com.pebblify.pinit.ui.components.PinitTopBar
-import com.pebblify.pinit.ui.components.SectionTitle
-import com.pebblify.pinit.ui.theme.PebbleType
+import com.pebblify.pinit.ui.pebble.PebbleDivider
+import com.pebblify.pinit.ui.pebble.PebbleGroup
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.theme.ThemeChoice
 import com.pebblify.pinit.ui.theme.pebble
 
 @Composable
 fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(pebble.bg)) {
-        PinitTopBar(title = "Settings", onBack = onBack)
+    Column(modifier = Modifier.fillMaxSize()) {
+        PebbleTopBar(title = "Settings", onBack = onBack)
         Column(
             modifier =
                 Modifier
@@ -41,72 +34,57 @@ fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Uni
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
         ) {
-            SectionTitle(text = "Appearance")
-            for (choice in ThemeChoice.entries) {
-                ThemeRow(
-                    choice = choice,
-                    selected = graph.themeChoice == choice,
-                    onClick = { graph.setTheme(choice) },
+            PebbleGroup(header = "Appearance") {
+                ThemeChoice.entries.forEachIndexed { index, choice ->
+                    if (index > 0) PebbleDivider(startInset = 18.dp)
+                    PebbleNavRow(
+                        title = themeLabel(choice),
+                        subtitle = themeHint(choice),
+                        trailing = {
+                            if (graph.themeChoice == choice) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = pebble.accent,
+                                )
+                            }
+                        },
+                        onClick = { graph.setTheme(choice) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Account") {
+                PebbleNavRow(
+                    title = "@${graph.session.username}",
+                    subtitle = "Signed in on this device",
+                )
+                PebbleDivider(startInset = 18.dp)
+                PebbleNavRow(
+                    title = "Sign out",
+                    icon = Icons.Rounded.Logout,
+                    onClick = {
+                        graph.session.signOut()
+                        graph.loggedIn = false
+                        onSignedOut()
+                    },
                 )
             }
-
-            SectionTitle(text = "Account")
-            Text(
-                text = "@${graph.session.username}",
-                style = PebbleType.row,
-                color = pebble.ink,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-            )
-            Button(
-                onClick = {
-                    graph.session.signOut()
-                    graph.loggedIn = false
-                    onSignedOut()
-                },
-            ) {
-                Text(text = "Sign out", style = PebbleType.pill)
+            Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "About") {
+                PebbleNavRow(
+                    title = "Pinit",
+                    subtitle = "Version ${BuildConfig.VERSION_NAME}",
+                )
+                PebbleDivider(startInset = 18.dp)
+                PebbleNavRow(
+                    title = "Unofficial client",
+                    subtitle =
+                        "Signs in with your own Pinterest session cookies and talks to Pinterest's own web " +
+                            "API. No tracking, no ads. Not affiliated with Pinterest, Inc.",
+                )
             }
-
-            SectionTitle(text = "About")
-            Text(
-                text = "Pinit ${BuildConfig.VERSION_NAME}",
-                style = PebbleType.row,
-                color = pebble.ink,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text =
-                    "An unofficial Pinterest client. It signs in with your own Pinterest session cookies and " +
-                        "talks to Pinterest's own web API — no tracking, no ads. Not affiliated with Pinterest, Inc.",
-                style = PebbleType.caption,
-                color = pebble.muted,
-                modifier = Modifier.padding(start = 4.dp),
-            )
             Spacer(Modifier.height(32.dp))
-        }
-    }
-}
-
-@Composable
-private fun ThemeRow(choice: ThemeChoice, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(if (selected) pebble.soft else pebble.card)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = themeLabel(choice), style = PebbleType.row, color = pebble.ink)
-            Text(text = themeHint(choice), style = PebbleType.caption, color = pebble.muted)
-        }
-        if (selected) {
-            Icon(imageVector = Icons.Rounded.Check, contentDescription = "Selected", tint = pebble.accent)
         }
     }
 }

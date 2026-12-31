@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pebblify.pinit.PinitGraph
-import com.pebblify.pinit.ui.components.PinitTopBar
+import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.theme.PebbleType
 import com.pebblify.pinit.ui.theme.pebble
 import kotlinx.coroutines.launch
@@ -109,7 +109,7 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize().background(pebble.bg)) {
-        PinitTopBar(title = "Sign in to Pinterest")
+        PebbleTopBar(title = "Sign in", eyebrow = "Pinterest")
         Text(
             text = "Log in on Pinterest's own page. When you are signed in, tap “Continue with this session”.",
             style = PebbleType.caption,
@@ -167,13 +167,12 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
                     .background(pebble.card)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Button(
+            PebblePrimaryButton(
+                text = "Continue with this session",
                 onClick = { useSession(webView, report = true) },
                 enabled = !working,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Continue with this session", style = PebbleType.pill)
-            }
+            )
         }
     }
 }

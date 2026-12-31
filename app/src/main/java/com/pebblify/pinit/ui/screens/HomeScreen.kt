@@ -1,27 +1,30 @@
 package com.pebblify.pinit.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,67 +37,71 @@ import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
 import com.pebblify.pinit.ui.components.PinGrid
-import com.pebblify.pinit.ui.theme.PebbleType
+import com.pebblify.pinit.ui.pebble.PebbleChip
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
 import com.pebblify.pinit.ui.theme.pebble
 import kotlinx.coroutines.launch
 
-/** The signed-in home feed: Pinterest's own recommendations, two columns wide. */
+/** The topic chips above the feed — the same card-and-pill row PebbleTube's home wears. */
+private val HOME_TOPICS = listOf("For you", "Home decor", "Food", "Outfits", "Travel", "Art")
+
+/** The signed-in home feed: Pinterest's own recommendations, two columns of slabs. */
 @Composable
-fun HomeScreen(graph: PinitGraph, onOpenPin: (Pin) -> Unit, onOpenSearch: () -> Unit) {
+fun HomeScreen(
+    graph: PinitGraph,
+    onOpenPin: (Pin) -> Unit,
+    onOpenSearch: () -> Unit,
+    onSearchTopic: (String) -> Unit,
+) {
     val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.homeFeed(bookmark) } }
     val scope = rememberCoroutineScope()
+    var topic by rememberSaveable { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         if (!state.started) state.refresh()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Pinit",
-                style = PebbleType.title,
-                color = pebble.ink,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onOpenSearch) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = "Search",
-                    tint = pebble.ink,
-                )
-            }
-        }
+        PebbleTopAppBar(
+            title = "Pinit",
+            actions = {
+                IconButton(onClick = onOpenSearch) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Search",
+                        tint = pebble.muted,
+                    )
+                }
+            },
+        )
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(pebble.card)
-                    .clickable(onClick = onOpenSearch)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(PebbleDim.card))
+                    .background(pebble.card),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = pebble.muted,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "Search for ideas",
-                    style = PebbleType.body,
-                    color = pebble.muted,
-                )
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(HOME_TOPICS) { index, label ->
+                    PebbleChip(
+                        label = label,
+                        selected = topic == index,
+                        onClick = {
+                            topic = index
+                            if (index > 0) onSearchTopic(label)
+                        },
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.items.isEmpty() && state.error != null -> {
@@ -115,7 +122,7 @@ fun HomeScreen(graph: PinitGraph, onOpenPin: (Pin) -> Unit, onOpenSearch: () -> 
                         pins = state.items,
                         onOpen = onOpenPin,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
                         footer = { FeedFooter(state = state, scope = scope) },
                     )
                 }

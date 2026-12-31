@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,13 +21,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -43,101 +38,38 @@ import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.data.Pin
 import com.pebblify.pinit.data.User
 import com.pebblify.pinit.ui.FeedState
+import com.pebblify.pinit.ui.pebble.PebbleCard
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import com.pebblify.pinit.ui.pebble.PebbleEmpty
+import com.pebblify.pinit.ui.pebble.PebblePill
 import com.pebblify.pinit.ui.theme.PebbleType
 import com.pebblify.pinit.ui.theme.pebble
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** A page's top bar: a back arrow when there is somewhere to go back to, then the title. */
-@Composable
-fun PinitTopBar(
-    title: String,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    tint = pebble.ink,
-                )
-            }
-        } else {
-            Spacer(Modifier.width(12.dp))
-        }
-        Text(
-            text = title,
-            style = PebbleType.sheetTitle,
-            color = pebble.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        actions()
-    }
-}
-
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = PebbleType.section,
-        color = pebble.muted,
-        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 6.dp),
-    )
-}
-
-@Composable
-fun Avatar(url: String?, name: String, size: Dp = 40.dp) {
-    Box(
-        modifier =
-            Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(pebble.soft),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (!url.isNullOrBlank()) {
-            AsyncImage(
-                model = url,
-                contentDescription = name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text(
-                text = name.take(1).uppercase(),
-                style = PebbleType.label,
-                color = pebble.accentDeep,
-            )
-        }
-    }
-}
-
-/** One pin in a grid: the picture, then its title when it has one. */
+/**
+ * A pin in a feed, as PebbleTube draws a video card: one flat slab — picture and
+ * text inside the same card, the page's wash showing between them.
+ */
 @Composable
 fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier =
             modifier
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onClick),
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pebble.card)
+                .clickable(onClick = onClick)
+                .padding(6.dp),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(pin.ratio)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color(pin.color ?: DEFAULT_PIN_COLOR)),
+                    .clip(RoundedCornerShape(PebbleDim.tile))
+                    .background(pebble.panel),
         ) {
             AsyncImage(
                 model = pin.imageUrl,
@@ -146,15 +78,28 @@ fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (pin.title.isNotBlank()) {
-            Text(
-                text = pin.title,
-                style = PebbleType.caption,
-                color = pebble.ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
-            )
+        Column(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)) {
+            if (pin.title.isNotBlank()) {
+                Text(
+                    text = pin.title,
+                    style = PebbleType.row,
+                    color = pebble.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (pin.pinnerName.isNotBlank() || pin.saves > 0) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = listOf(pin.pinnerName.ifBlank { pin.pinnerUsername }, "${pin.saves} saves")
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · "),
+                    style = PebbleType.caption,
+                    color = pebble.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -173,7 +118,7 @@ fun PinGrid(
         modifier = modifier,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalItemSpacing = 10.dp,
+        verticalItemSpacing = 2.dp,
     ) {
         items(pins, key = { it.id }) { pin ->
             PinCard(pin = pin, onClick = { onOpen(pin) })
@@ -184,21 +129,24 @@ fun PinGrid(
     }
 }
 
-/** A board as a card: cover, name and how many pins it holds. */
+/** A board as a slab card: cover, name and how many pins it holds. */
 @Composable
 fun BoardCard(board: Board, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier =
             modifier
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onClick),
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pebble.card)
+                .clickable(onClick = onClick)
+                .padding(6.dp),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1.35f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(PebbleDim.tile))
                     .background(pebble.panel),
         ) {
             if (!board.coverUrl.isNullOrBlank()) {
@@ -210,20 +158,21 @@ fun BoardCard(board: Board, onClick: () -> Unit, modifier: Modifier = Modifier) 
                 )
             }
         }
-        Text(
-            text = board.name,
-            style = PebbleType.row,
-            color = pebble.ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
-        )
-        Text(
-            text = "${board.pinCount} ${if (board.pinCount == 1) "pin" else "pins"}",
-            style = PebbleType.caption,
-            color = pebble.muted,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
-        )
+        Column(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)) {
+            Text(
+                text = board.name,
+                style = PebbleType.row,
+                color = pebble.ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "${board.pinCount} ${if (board.pinCount == 1) "pin" else "pins"}",
+                style = PebbleType.caption,
+                color = pebble.muted,
+            )
+        }
     }
 }
 
@@ -234,13 +183,14 @@ fun UserRow(user: User, onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(PebbleDim.panel))
+                .background(pebble.card)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(url = user.avatar, name = user.displayName, size = 44.dp)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = user.displayName,
@@ -261,6 +211,29 @@ fun UserRow(user: User, onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun Avatar(url: String?, name: String, size: Dp = 40.dp) {
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape).background(pebble.soft),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!url.isNullOrBlank()) {
+            AsyncImage(
+                model = url,
+                contentDescription = name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = name.take(1).uppercase(),
+                style = PebbleType.label,
+                color = pebble.accentDeep,
+            )
+        }
+    }
+}
+
+@Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = pebble.accent)
@@ -269,27 +242,20 @@ fun LoadingBox(modifier: Modifier = Modifier) {
 
 @Composable
 fun ErrorBox(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = message, style = PebbleType.body, color = pebble.muted)
-        Spacer(Modifier.size(8.dp))
-        TextButton(onClick = onRetry) { Text("Try again") }
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        PebbleEmpty(
+            title = "Could not load this",
+            message = message,
+            actionLabel = "Try again",
+            onAction = onRetry,
+        )
     }
 }
 
 @Composable
 fun EmptyBox(title: String, message: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = title, style = PebbleType.row, color = pebble.ink)
-        Spacer(Modifier.size(6.dp))
-        Text(text = message, style = PebbleType.body, color = pebble.muted)
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        PebbleEmpty(title = title, message = message)
     }
 }
 
@@ -302,9 +268,7 @@ fun FeedFooter(state: FeedState<*>, scope: CoroutineScope) {
     ) {
         when {
             state.error != null -> {
-                TextButton(onClick = { scope.launch { state.loadMore() } }) {
-                    Text("Could not load more. Tap to retry")
-                }
+                PebblePill(text = "Tap to retry", onClick = { scope.launch { state.loadMore() } })
             }
             state.end -> {
                 Text(text = "That is everything", style = PebbleType.caption, color = pebble.muted)
@@ -321,4 +285,5 @@ fun FeedFooter(state: FeedState<*>, scope: CoroutineScope) {
     }
 }
 
-private const val DEFAULT_PIN_COLOR = 0xFFE2E7D8
+/** A tint behind an image while it loads. */
+internal val PinPlaceholder: Color = Color(0xFFE2E7D8)

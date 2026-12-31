@@ -2,10 +2,10 @@ package com.pebblify.pinit.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,13 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -55,8 +51,16 @@ import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.LoadingBox
 import com.pebblify.pinit.ui.components.PinCard
-import com.pebblify.pinit.ui.components.PinitTopBar
-import com.pebblify.pinit.ui.components.SectionTitle
+import com.pebblify.pinit.ui.pebble.PebbleCard
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.pebble.PebblePill
+import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.pebble.PebbleRoundButton
+import com.pebblify.pinit.ui.pebble.PebbleSearchField
+import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
+import com.pebblify.pinit.ui.pebble.PebbleSheetHeader
+import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.theme.PebbleType
 import com.pebblify.pinit.ui.theme.pebble
 import kotlinx.coroutines.launch
@@ -103,8 +107,8 @@ fun PinDetailScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(pebble.bg)) {
-        PinitTopBar(title = "Pin", onBack = onBack)
+    Column(modifier = Modifier.fillMaxSize()) {
+        PebbleTopBar(title = "Pin", onBack = onBack)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val loaded = pin
             when {
@@ -119,8 +123,8 @@ fun PinDetailScreen(
                                         Modifier
                                             .fillMaxWidth()
                                             .aspectRatio(loaded.ratio)
-                                            .clip(RoundedCornerShape(22.dp))
-                                            .background(Color(loaded.color ?: PIN_PLACEHOLDER)),
+                                            .clip(RoundedCornerShape(PebbleDim.card))
+                                            .background(pebble.panel),
                                 ) {
                                     AsyncImage(
                                         model = loaded.originalUrl,
@@ -130,7 +134,7 @@ fun PinDetailScreen(
                                     )
                                 }
                                 if (loaded.title.isNotBlank()) {
-                                    Spacer(Modifier.height(12.dp))
+                                    Spacer(Modifier.height(14.dp))
                                     Text(
                                         text = loaded.title,
                                         style = PebbleType.sheetTitle,
@@ -145,48 +149,58 @@ fun PinDetailScreen(
                                         color = pebble.muted,
                                     )
                                 }
-                                Spacer(Modifier.height(12.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Avatar(url = loaded.pinnerAvatar, name = loaded.pinnerName.ifBlank { loaded.pinnerUsername })
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f).clickable {
-                                        if (loaded.pinnerUsername.isNotBlank()) onOpenUser(loaded.pinnerUsername)
-                                    }) {
-                                        Text(
-                                            text = loaded.pinnerName.ifBlank { loaded.pinnerUsername },
-                                            style = PebbleType.row,
-                                            color = pebble.ink,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = "${loaded.saves} saves",
-                                            style = PebbleType.caption,
-                                            color = pebble.muted,
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(12.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Button(onClick = { showSave = true }) {
-                                        Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(text = "Save", style = PebbleType.pill)
-                                    }
-                                    if (!loaded.link.isNullOrBlank()) {
-                                        Spacer(Modifier.width(10.dp))
-                                        OutlinedButton(onClick = { uriHandler.openUri(loaded.link) }) {
-                                            Icon(imageVector = Icons.Rounded.OpenInNew, contentDescription = null)
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(text = "Visit link", style = PebbleType.pill)
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(14.dp))
                             }
                         }
 
-                        item { SectionTitle(text = "Comments (${comments.size})", modifier = Modifier.padding(horizontal = 16.dp)) }
+                        item {
+                            PebbleCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                PebbleNavRow(
+                                    leading = {
+                                        Avatar(
+                                            url = loaded.pinnerAvatar,
+                                            name = loaded.pinnerName.ifBlank { loaded.pinnerUsername },
+                                        )
+                                    },
+                                    title = loaded.pinnerName.ifBlank { loaded.pinnerUsername },
+                                    subtitle = "${loaded.saves} saves",
+                                    chevron = true,
+                                    onClick = {
+                                        if (loaded.pinnerUsername.isNotBlank()) onOpenUser(loaded.pinnerUsername)
+                                    },
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
+
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PebblePrimaryButton(
+                                    text = "Save",
+                                    onClick = { showSave = true },
+                                    icon = Icons.Rounded.Add,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (!loaded.link.isNullOrBlank()) {
+                                    Spacer(Modifier.width(10.dp))
+                                    PebblePill(
+                                        text = "Visit link",
+                                        onClick = { uriHandler.openUri(loaded.link) },
+                                        icon = Icons.Rounded.OpenInNew,
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            PebbleSectionLabel(
+                                text = "Comments (${comments.size})",
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
 
                         if (comments.isEmpty()) {
                             item {
@@ -203,18 +217,23 @@ fun PinDetailScreen(
 
                         item {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                OutlinedTextField(
+                                PebbleSearchField(
                                     value = commentText,
                                     onValueChange = { commentText = it },
                                     modifier = Modifier.weight(1f),
-                                    placeholder = { Text(text = "Add a comment", style = PebbleType.body) },
-                                    shape = RoundedCornerShape(22.dp),
-                                )
-                                IconButton(
-                                    onClick = {
+                                    placeholder = "Add a comment",
+                                    leading = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Send,
+                                            contentDescription = null,
+                                            tint = pebble.muted,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    onSubmit = {
                                         val aggregated = loaded.aggregatedPinId
                                         val text = commentText.trim()
                                         if (text.isNotEmpty() && aggregated != null && !sending) {
@@ -223,27 +242,35 @@ fun PinDetailScreen(
                                                 try {
                                                     graph.client.addComment(loaded.id, aggregated, text)
                                                     commentText = ""
-                                                    comments = runCatching { graph.client.comments(aggregated) }.getOrDefault(comments)
+                                                    comments =
+                                                        runCatching { graph.client.comments(aggregated) }
+                                                            .getOrDefault(comments)
                                                 } catch (e: Exception) {
                                                     Toast
-                                                        .makeText(context, e.message ?: "Could not post the comment", Toast.LENGTH_SHORT)
-                                                        .show()
+                                                        .makeText(
+                                                            context,
+                                                            e.message ?: "Could not post the comment",
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
                                                 }
                                                 sending = false
                                             }
                                         }
                                     },
-                                ) {
-                                    Icon(imageVector = Icons.Rounded.Send, contentDescription = "Send")
-                                }
+                                )
                             }
                         }
 
                         if (related.isNotEmpty()) {
-                            item { SectionTitle(text = "More like this", modifier = Modifier.padding(horizontal = 16.dp)) }
+                            item {
+                                PebbleSectionLabel(
+                                    text = "More like this",
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                            }
                             items(related.chunked(2)) { row ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     for (item in row) {
@@ -287,7 +314,7 @@ private fun CommentRow(comment: Comment) {
         verticalAlignment = Alignment.Top,
     ) {
         Avatar(url = comment.avatar, name = comment.fullName.ifBlank { comment.username }, size = 32.dp)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = comment.fullName.ifBlank { comment.username },
@@ -335,74 +362,54 @@ private fun SaveSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            Text(
-                text = "Save to a board",
-                style = PebbleType.sheetTitle,
-                color = pebble.ink,
-                modifier = Modifier.padding(bottom = 8.dp),
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            PebbleSheetHeader(
+                title = "Save to a board",
+                onClose = onDismiss,
             )
             if (error != null) {
-                Text(text = error.orEmpty(), style = PebbleType.body, color = pebble.danger)
+                Text(
+                    text = error.orEmpty(),
+                    style = PebbleType.body,
+                    color = pebble.danger,
+                    modifier = Modifier.padding(horizontal = PebbleDim.gutter, vertical = 6.dp),
+                )
             }
             if (loading) {
                 LoadingBox(modifier = Modifier.height(120.dp))
             } else {
                 LazyColumn {
                     item {
-                        Text(
-                            text = "Quick saves",
-                            style = PebbleType.row,
-                            color = pebble.ink,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { save(null) }
-                                    .padding(vertical = 12.dp),
+                        PebbleNavRow(
+                            title = "Quick saves",
+                            subtitle = "Keep it on your profile",
+                            onClick = { save(null) },
                         )
                     }
                     items(boards, key = { it.id }) { board ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { save(board) }
-                                    .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .width(44.dp)
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(pebble.panel),
-                            ) {
-                                if (!board.coverUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = board.coverUrl,
-                                        contentDescription = board.name,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
+                        PebbleNavRow(
+                            title = board.name,
+                            subtitle = "${board.pinCount} pins",
+                            leading = {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(PebbleDim.tile))
+                                            .background(pebble.panel),
+                                ) {
+                                    if (!board.coverUrl.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = board.coverUrl,
+                                            contentDescription = board.name,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
                                 }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = board.name,
-                                    style = PebbleType.row,
-                                    color = pebble.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = "${board.pinCount} pins",
-                                    style = PebbleType.caption,
-                                    color = pebble.muted,
-                                )
-                            }
-                        }
+                            },
+                            onClick = { save(board) },
+                        )
                     }
                 }
             }
@@ -412,5 +419,3 @@ private fun SaveSheet(
         }
     }
 }
-
-private const val PIN_PLACEHOLDER = 0xFFE2E7D8

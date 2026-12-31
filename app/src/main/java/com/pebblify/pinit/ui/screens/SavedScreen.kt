@@ -1,23 +1,20 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pebblify.pinit.PinitGraph
@@ -41,7 +37,9 @@ import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
 import com.pebblify.pinit.ui.components.PinGrid
-import com.pebblify.pinit.ui.components.PinitTopBar
+import com.pebblify.pinit.ui.pebble.PebbleRoundButton
+import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
+import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.theme.PebbleType
 import com.pebblify.pinit.ui.theme.pebble
 import kotlinx.coroutines.launch
@@ -70,20 +68,16 @@ fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Saved",
-                style = PebbleType.title,
-                color = pebble.ink,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { showCreate = true }) {
-                Icon(imageVector = Icons.Rounded.Add, contentDescription = "New board", tint = pebble.ink)
-            }
-        }
+        PebbleTopAppBar(
+            title = "Saved",
+            actions = {
+                PebbleRoundButton(
+                    icon = Icons.Rounded.Add,
+                    description = "New board",
+                    onClick = { showCreate = true },
+                )
+            },
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 loading && boards.isEmpty() -> LoadingBox()
@@ -98,14 +92,12 @@ fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(boards, key = { it.id }) { board ->
-                            BoardCard(
-                                board = board,
-                                onClick = { onOpenBoard(board) },
-                                modifier = Modifier.padding(5.dp),
-                            )
+                            BoardCard(board = board, onClick = { onOpenBoard(board) })
                         }
                     }
                 }
@@ -116,7 +108,8 @@ fun SavedScreen(graph: PinitGraph, onOpenBoard: (Board) -> Unit, onOpenPin: (Pin
     if (showCreate) {
         AlertDialog(
             onDismissRequest = { showCreate = false },
-            title = { Text(text = "New board", style = PebbleType.sheetTitle) },
+            containerColor = pebble.card,
+            title = { Text(text = "New board", style = PebbleType.sheetTitle, color = pebble.ink) },
             text = {
                 OutlinedTextField(
                     value = newName,
@@ -190,7 +183,7 @@ fun BoardScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PinitTopBar(title = board?.name ?: "Board", onBack = onBack)
+        PebbleTopBar(title = board?.name ?: "Board", onBack = onBack)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val loaded = board
             when {
@@ -226,7 +219,7 @@ fun BoardScreen(
                                         pins = state.items,
                                         onOpen = { onOpenPin(it.id) },
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                                         footer = { FeedFooter(state = state, scope = scope) },
                                     )
                                 }
