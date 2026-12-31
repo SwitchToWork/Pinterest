@@ -143,17 +143,23 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                         onOpenPin = { navController.navigate(Routes.pin(it)) },
                     )
                 } else {
-                    SignInPrompt(
-                        title = "Activity",
-                        message = "Sign in to see who followed you, saved your Pins and commented.",
+                    LocalActivityScreen(
+                        graph = graph,
+                        onOpenPin = { navController.navigate(Routes.pin(it)) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onSignIn = { navController.navigate(Routes.LOGIN) },
                     )
                 }
             }
             else -> if (!graph.loggedIn) {
-                SignInPrompt(
-                    title = "Your profile",
-                    message = "Sign in to see your Pins, boards and followers — or keep browsing.",
+                // Signed out the profile is a local account: what is saved, liked and followed on
+                // this device, with signing in offered at the foot rather than demanded.
+                LocalProfileScreen(
+                    graph = graph,
+                    onOpenPin = { navController.navigate(Routes.pin(it)) },
+                    onOpenBoard = { navController.navigate("local-board/$it") },
+                    onOpenSaved = { navController.navigate(Routes.SAVED) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onSignIn = { navController.navigate(Routes.LOGIN) },
                 )
             } else {
