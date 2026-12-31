@@ -205,6 +205,7 @@ fun PinitApp() {
                                     popUpTo(Routes.ONBOARDING) { inclusive = true }
                                 }
                             },
+                            onInterests = { topics -> graph.setInterests(topics) },
                             onWithoutAccount = {
                                 graph.finishOnboarding()
                                 graph.browseAsGuest()

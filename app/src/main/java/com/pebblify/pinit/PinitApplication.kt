@@ -50,6 +50,15 @@ class PinitGraph(context: Context) {
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
 
+    /** The topics chosen on the setup page: they steer the signed-out feed and the Home chips. */
+    var interests by mutableStateOf(prefs.getStringSet(KEY_INTERESTS, emptySet()).orEmpty())
+        private set
+
+    fun setInterests(topics: Set<String>) {
+        interests = topics
+        prefs.edit().putStringSet(KEY_INTERESTS, topics).apply()
+    }
+
     /** Whether the setup pages have been seen; they run once, on the first launch. */
     var onboarded by mutableStateOf(prefs.getBoolean(KEY_ONBOARDED, false))
         private set
@@ -324,6 +333,7 @@ class PinitGraph(context: Context) {
         const val KEY_GUEST = "guest"
         const val KEY_RECENT_PINS = "recent_pins"
         const val KEY_ONBOARDED = "onboarded"
+        const val KEY_INTERESTS = "interests"
         const val KEY_LOCAL_SAVES = "local_saves"
         const val KEY_LOCAL_BOARDS = "local_boards"
         const val KEY_LOCAL_LIKES = "local_likes"

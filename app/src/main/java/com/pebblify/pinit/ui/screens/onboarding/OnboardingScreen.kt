@@ -1,7 +1,9 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 
 package com.pebblify.pinit.ui.screens.onboarding
 
+import com.pebblify.pinit.ui.components.shared.PebbleChip
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -70,8 +72,25 @@ import com.pebblify.pinit.ui.screens.about.TELEGRAM_GROUP_URL
 import com.pebblify.pinit.ui.screens.about.TelegramChannelCard
 import androidx.compose.ui.platform.LocalContext
 
-/** The setup steps in order, PebbleTube's: welcome, the account choice, the developer, all set. */
-enum class SetupStep { WELCOME, ACCOUNT, DEVELOPER, READY }
+/**
+ * The setup steps in order, PebbleTube's: welcome, the interests cloud, the developer, all set —
+ * and Pinit's own account choice last, where the action decides where the app opens.
+ */
+enum class SetupStep { WELCOME, INTERESTS, DEVELOPER, READY, ACCOUNT }
+
+/** The fewest topics the interests page lets you continue with, as PebbleTube counts it. */
+private const val MIN_TOPICS = 3
+
+/** Pinterest's categories and the topics under them, for the interests page. */
+private val PINTEREST_CATEGORIES: List<Pair<String, List<String>>> =
+    listOf(
+        "Home" to listOf("Home decor", "Interior design", "Bedroom ideas", "Kitchen", "Plants", "Small spaces"),
+        "Food" to listOf("Recipes", "Desserts", "Healthy eating", "Coffee", "Baking", "Street food"),
+        "Style" to listOf("Outfits", "Streetwear", "Accessories", "Hair", "Nails", "Sneakers"),
+        "Travel" to listOf("Travel", "Beaches", "Mountains", "City breaks", "Road trips", "Hidden gems"),
+        "Creative" to listOf("Art", "Drawing", "Photography", "DIY", "Crafts", "Tattoos"),
+        "Life" to listOf("Quotes", "Motivation", "Fitness", "Wellness", "Books", "Wallpapers"),
+    )
 
 private const val DEV_GITHUB = "https://github.com/SwitchToWork"
 private const val DEV_REPO = "https://github.com/SwitchToWork/Pinterest"
@@ -84,9 +103,10 @@ private val PortraitSize = 180.dp
 private fun shapeOf(step: SetupStep): androidx.graphics.shapes.RoundedPolygon =
     when (step) {
         SetupStep.WELCOME -> MaterialShapes.SoftBurst
-        SetupStep.ACCOUNT -> MaterialShapes.Clover4Leaf
+        SetupStep.INTERESTS -> MaterialShapes.Clover4Leaf
         SetupStep.DEVELOPER -> MaterialShapes.Cookie12Sided
         SetupStep.READY -> MaterialShapes.SoftBurst
+        SetupStep.ACCOUNT -> MaterialShapes.Cookie6Sided
     }.normalized()
 
 /**
@@ -101,9 +121,11 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     onWithAccount: () -> Unit,
     onWithoutAccount: () -> Unit,
+    onInterests: (Set<String>) -> Unit = {},
 ) {
     var step by remember { mutableStateOf(SetupStep.WELCOME) }
     var previous by remember { mutableStateOf(SetupStep.WELCOME) }
+    var chosen by remember { mutableStateOf(setOf<String>()) }
 
     fun go(next: SetupStep) {
         previous = step
@@ -136,9 +158,12 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(26.dp))
                 when (current) {
                     SetupStep.WELCOME -> WelcomePage()
-                    SetupStep.ACCOUNT -> AccountPage()
+                    SetupStep.INTERESTS -> InterestsPage(chosen, onToggle = { topic ->
+                        chosen = if (topic in chosen) chosen - topic else chosen + topic
+                    })
                     SetupStep.DEVELOPER -> DeveloperPage()
                     SetupStep.READY -> ReadyPage()
+                    SetupStep.ACCOUNT -> AccountPage()
                 }
             }
         }
@@ -148,9 +173,37 @@ fun OnboardingScreen(
             SetupStep.WELCOME -> {
                 PebbleActionButton(
                     text = "Get started",
-                    onClick = { go(SetupStep.ACCOUNT) },
+                    onClick = { go(SetupStep.INTERESTS) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                 )
+            }
+
+            SetupStep.INTERESTS -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text =
+                            if (chosen.size >= MIN_TOPICS) {
+                                "${chosen.size} picked"
+                            } else {
+                                "${MIN_TOPICS - chosen.size} more to go"
+                            },
+                        style = PebbleType.caption,
+                        color = pebble.muted,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    PebbleActionButton(
+                        text = "Continue",
+                        enabled = chosen.size >= MIN_TOPICS,
+                        onClick = {
+                            onInterests(chosen)
+                            go(SetupStep.DEVELOPER)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             SetupStep.ACCOUNT -> {
@@ -186,7 +239,7 @@ fun OnboardingScreen(
                 PebbleActionButton(
                     text = "Start pinning",
                     leading = PebblifyIcons.Check,
-                    onClick = onFinish,
+                    onClick = { go(SetupStep.ACCOUNT) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                 )
             }
@@ -422,5 +475,65 @@ private fun ReadyPage() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PebblePill(text = "Home feed", onClick = {}, icon = PebblifyIcons.Home)
         PebblePill(text = "Search", onClick = {}, icon = PebblifyIcons.Search)
+    }
+}
+
+/** The interests cloud: Pinterest's categories, a chip per topic, three needed to continue. */
+@Composable
+private fun InterestsPage(chosen: Set<String>, onToggle: (String) -> Unit) {
+    Text(
+        text = "What are you into?",
+        style = PebbleType.title,
+        color = pebble.ink,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(10.dp))
+    Text(
+        text = "Pick at least three topics. Your feed is built from them, and you can change them any time.",
+        style = PebbleType.body,
+        color = pebble.muted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(18.dp))
+
+    PINTEREST_CATEGORIES.forEachIndexed { index, (category, topics) ->
+        // The sections fade up one after another, the way PebbleTube's interests cloud does.
+        val shown = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(index * 60L)
+            shown.animateTo(1f, tween(320))
+        }
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = shown.value
+                        translationY = (1f - shown.value) * 24f
+                    }
+                    .padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = category,
+                style = PebbleType.row,
+                color = pebble.ink,
+            )
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                topics.forEach { topic ->
+                    PebbleChip(
+                        label = topic,
+                        selected = topic in chosen,
+                        onClick = { onToggle(topic) },
+                    )
+                }
+            }
+        }
     }
 }

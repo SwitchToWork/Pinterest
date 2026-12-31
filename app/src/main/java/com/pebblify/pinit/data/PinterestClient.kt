@@ -159,9 +159,11 @@ class PinterestClient(private val session: PinitSession) {
      * The feed when nobody is signed in: Pinterest's public search feed for a topic, a different
      * one each time a fresh feed is asked for and the same one while its pages are followed.
      */
-    suspend fun guestFeed(bookmark: String? = null): Page<Pin> {
+    suspend fun guestFeed(bookmark: String? = null, interests: List<String> = emptyList()): Page<Pin> {
         if (bookmark == null) {
-            guestTopic = guestTopics[guestTopicIndex % guestTopics.size]
+            // The topics chosen in setup come first; the built-in list fills the gaps.
+            val pool = (interests.ifEmpty { guestTopics })
+            guestTopic = pool[guestTopicIndex % pool.size]
             guestTopicIndex += 1
         }
         return searchPins(guestTopic ?: guestTopics.first(), bookmark)

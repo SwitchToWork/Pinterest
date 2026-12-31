@@ -87,7 +87,7 @@ fun HomeScreen(
                 // Signed in, Pinterest's own home feed; signed out, its public topic feed.
                 FeedState<Pin>({ it.id }) { bookmark ->
                     when {
-                        !signedIn -> graph.client.guestFeed(bookmark)
+                        !signedIn -> graph.client.guestFeed(bookmark, graph.interests.toList())
                         following -> if (signedIn) graph.client.followingFeed(graph.session.username) else graph.client.pinsOf(graph.localFollows().toList())
                         else -> graph.client.homeFeed(bookmark)
                     }
@@ -104,6 +104,13 @@ fun HomeScreen(
     var topic by remember { mutableIntStateOf(HomeFeedCache.topic) }
     var showViewSheet by remember { mutableStateOf(false) }
     var saveTarget by remember { mutableStateOf<Pin?>(null) }
+    // The chips: For you and Following, then the topics picked in setup (the built-in ones until
+    // a choice is made).
+    val topics =
+        remember(graph.interests) {
+            listOf("For you", "Following") +
+                (if (graph.interests.isEmpty()) HOME_TOPICS.drop(2) else graph.interests.toList().take(6))
+        }
     // Remembered, so the grid's items are not handed a new lambda on every recomposition.
     val openPin = remember { { pin: Pin -> onOpenPin(pin) } }
     val savePin = remember { { pin: Pin -> saveTarget = pin } }
@@ -157,7 +164,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    itemsIndexed(HOME_TOPICS) { index, label ->
+                    itemsIndexed(topics) { index, label ->
                         PebbleChip(
                             label = label,
                             selected = topic == index,
