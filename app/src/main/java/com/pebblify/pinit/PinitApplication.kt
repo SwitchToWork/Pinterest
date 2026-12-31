@@ -122,6 +122,99 @@ class PinitGraph(context: Context) {
         return !saved
     }
 
+    // ---------------------------------------------------------------- local boards
+
+    /** Boards kept on the device while signed out: name, description and the pins in them. */
+    fun localBoards(): List<LocalBoard> =
+        runCatching {
+            val raw = prefs.getString(KEY_LOCAL_BOARDS, null) ?: return@runCatching emptyList()
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val board = array.optJSONObject(index) ?: return@mapNotNull null
+                val pins = board.optJSONArray("pins") ?: org.json.JSONArray()
+                LocalBoard(
+                    id = board.optString("id"),
+                    name = board.optString("name"),
+                    description = board.optString("description"),
+                    pins =
+                        (0 until pins.length()).mapNotNull { p ->
+                            val pin = pins.optJSONObject(p) ?: return@mapNotNull null
+                            localPin(
+                                pin.optString("id"),
+                                pin.optString("imageUrl"),
+                                pin.optString("title"),
+                                pin.optString("pinner"),
+                            )
+                        },
+                )
+            }
+        }.getOrDefault(emptyList())
+
+    fun localBoard(id: String): LocalBoard? = localBoards().firstOrNull { it.id == id }
+
+    private fun saveLocalBoards(boards: List<LocalBoard>) {
+        val array = org.json.JSONArray()
+        boards.forEach { board ->
+            val json = org.json.JSONObject()
+            json.put("id", board.id)
+            json.put("name", board.name)
+            json.put("description", board.description)
+            val pins = org.json.JSONArray()
+            board.pins.forEach { pin ->
+                val item = org.json.JSONObject()
+                item.put("id", pin.id)
+                item.put("imageUrl", pin.imageUrl)
+                item.put("title", pin.title)
+                item.put("pinner", pin.pinnerUsername)
+                pins.put(item)
+            }
+            json.put("pins", pins)
+            array.put(json)
+        }
+        prefs.edit().putString(KEY_LOCAL_BOARDS, array.toString()).apply()
+    }
+
+    fun createLocalBoard(name: String, description: String = ""): LocalBoard {
+        val board =
+            LocalBoard(
+                id = "local-" + System.currentTimeMillis().toString(36),
+                name = name.trim().ifBlank { "Untitled board" },
+                description = description.trim(),
+                pins = emptyList(),
+            )
+        saveLocalBoards(localBoards() + board)
+        return board
+    }
+
+    fun renameLocalBoard(id: String, name: String, description: String) {
+        saveLocalBoards(
+            localBoards().map {
+                if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }, description = description.trim()) else it
+            },
+        )
+    }
+
+    fun deleteLocalBoard(id: String) {
+        saveLocalBoards(localBoards().filterNot { it.id == id })
+    }
+
+    /** Adds or removes a pin on a local board; returns whether it is on the board now. */
+    fun togglePinOnLocalBoard(boardId: String, pin: Pin): Boolean {
+        var now = false
+        saveLocalBoards(
+            localBoards().map { board ->
+                if (board.id != boardId) {
+                    board
+                } else {
+                    val has = board.pins.any { it.id == pin.id }
+                    now = !has
+                    board.copy(pins = if (has) board.pins.filterNot { it.id == pin.id } else listOf(pin) + board.pins)
+                }
+            },
+        )
+        return now
+    }
+
     /** Pins liked on this device while signed out. */
     fun localLikes(): Set<String> = prefs.getStringSet(KEY_LOCAL_LIKES, emptySet()).orEmpty()
 
@@ -232,6 +325,7 @@ class PinitGraph(context: Context) {
         const val KEY_RECENT_PINS = "recent_pins"
         const val KEY_ONBOARDED = "onboarded"
         const val KEY_LOCAL_SAVES = "local_saves"
+        const val KEY_LOCAL_BOARDS = "local_boards"
         const val KEY_LOCAL_LIKES = "local_likes"
         const val KEY_LOCAL_FOLLOWS = "local_follows"
         const val KEY_RECENT = "recent_searches"
@@ -278,3 +372,11 @@ class PinitApplication : Application(), SingletonImageLoader.Factory {
 
 /** One pin the device has opened: enough to draw its tile and open it again. */
 data class RecentPin(val id: String, val imageUrl: String, val title: String)
+
+/** A board kept on the device while signed out. */
+data class LocalBoard(
+    val id: String,
+    val name: String,
+    val description: String,
+    val pins: List<Pin>,
+)

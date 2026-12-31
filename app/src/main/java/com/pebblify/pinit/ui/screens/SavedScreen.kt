@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalClipboardManager
 import com.pebblify.pinit.ui.components.shared.PebbleChip
@@ -597,34 +598,320 @@ fun BoardScreen(
 }
 
 /**
- * The Saved page signed out: the pins kept on this device, in the same grid the rest of the app
- * uses, so saving works without an account.
+ * The Saved page signed out: the boards kept on this device and the pins in them, so saving works
+ * without an account. A board opens its own page, and a new one can be made here.
  */
 @Composable
 fun LocalSavedScreen(
     graph: PinitGraph,
     onBack: () -> Unit,
     onOpenPin: (String) -> Unit,
+    onOpenBoard: (String) -> Unit,
 ) {
-    var pins by remember { mutableStateOf(graph.localSaves()) }
+    var boards by remember { mutableStateOf(graph.localBoards()) }
+    var creating by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopBar(title = "Saved", onBack = onBack)
-        if (pins.isEmpty()) {
+        PebbleTopBar(
+            title = "Saved",
+            onBack = onBack,
+            actions = {
+                PebbleRoundButton(
+                    icon = PebblifyIcons.Add,
+                    description = "New board",
+                    onClick = { creating = true },
+                )
+            },
+        )
+        if (boards.isEmpty()) {
             EmptyBox(
-                title = "Nothing saved yet",
-                message = "Tap Save on any pin and it is kept on this device, with or without an account.",
+                title = "No boards yet",
+                message = "Make a board, then tap Save on any pin to put it there. Boards you make here live on this device.",
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(boards, key = { it.id }) { board ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(PebbleDim.panel))
+                                .background(pebble.card)
+                                .clickable { onOpenBoard(board.id) }
+                                .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .width(72.dp)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(PebbleDim.tile))
+                                    .background(pebble.panel),
+                        ) {
+                            val cover = board.pins.firstOrNull()?.imageUrl
+                            if (!cover.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = cover,
+                                    contentDescription = board.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = board.name,
+                                style = PebbleType.row,
+                                color = pebble.ink,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "${board.pins.size} ${if (board.pins.size == 1) "pin" else "pins"} · on this device",
+                                style = PebbleType.caption,
+                                color = pebble.muted,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (creating) {
+        LocalBoardNameDialog(
+            title = "New board",
+            name = "",
+            description = "",
+            onDismiss = { creating = false },
+            onSave = { name, description ->
+                graph.createLocalBoard(name, description)
+                boards = graph.localBoards()
+                creating = false
+            },
+        )
+    }
+}
+
+/** One board kept on the device: its pins, its name, and a way to change or remove it. */
+@Composable
+fun LocalBoardScreen(
+    graph: PinitGraph,
+    boardId: String,
+    onBack: () -> Unit,
+    onOpenPin: (String) -> Unit,
+) {
+    var board by remember { mutableStateOf(graph.localBoard(boardId)) }
+    var editing by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        PebbleTopBar(
+            title = board?.name ?: "Board",
+            onBack = onBack,
+            actions = {
+                PebbleRoundButton(
+                    icon = PebblifyIcons.Edit,
+                    description = "Edit board",
+                    onClick = { editing = true },
+                )
+                Spacer(Modifier.width(6.dp))
+                PebbleRoundButton(
+                    icon = PebblifyIcons.Trash,
+                    description = "Delete board",
+                    onClick = { confirmDelete = true },
+                )
+            },
+        )
+        val loaded = board
+        if (loaded == null || loaded.pins.isEmpty()) {
+            EmptyBox(
+                title = "This board is empty",
+                message = "Tap Save on a pin and pick this board.",
             )
         } else {
             PinGridFor(
                 graph = graph,
-                pins = pins,
-                onOpen = {
-                    // A pin saved here may be gone from Pinterest's own list; keep it in reach.
-                    onOpenPin(it.id)
-                },
+                pins = loaded.pins,
+                onOpen = { onOpenPin(it.id) },
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             )
         }
+    }
+
+    if (editing && board != null) {
+        LocalBoardNameDialog(
+            title = "Edit board",
+            name = board!!.name,
+            description = board!!.description,
+            onDismiss = { editing = false },
+            onSave = { name, description ->
+                graph.renameLocalBoard(board!!.id, name, description)
+                board = graph.localBoard(boardId)
+                editing = false
+            },
+        )
+    }
+
+    if (confirmDelete) {
+        PebbleAlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(text = "Delete this board?", style = PebbleType.sheetTitle, color = pebble.ink) },
+            text = {
+                Text(
+                    text = "Its pins stay saved on this device; only the board goes.",
+                    style = PebbleType.body,
+                    color = pebble.muted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        graph.deleteLocalBoard(boardId)
+                        confirmDelete = false
+                        onBack()
+                    },
+                ) { Text(text = "Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(text = "Cancel") } },
+        )
+    }
+}
+
+/** The name-and-description dialog a local board is made and edited in. */
+@Composable
+internal fun LocalBoardNameDialog(
+    title: String,
+    name: String,
+    description: String,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+) {
+    var newName by remember { mutableStateOf(name) }
+    var newDescription by remember { mutableStateOf(description) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title, style = PebbleType.row, color = pebble.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CreateField(
+                    label = "Name",
+                    value = newName,
+                    onValueChange = { newName = it },
+                    placeholder = "Board name",
+                    singleLine = true,
+                )
+                CreateField(
+                    label = "Description",
+                    value = newDescription,
+                    onValueChange = { newDescription = it },
+                    placeholder = "What is this board about?",
+                    minHeight = 68.dp,
+                )
+            }
+        },
+        confirmButton = {
+            PebblePill(
+                text = "Save",
+                selected = true,
+                onClick = { if (newName.isNotBlank()) onSave(newName, newDescription) },
+            )
+        },
+        dismissButton = { PebblePill(text = "Cancel", onClick = onDismiss) },
+    )
+}
+
+/**
+ * The board picker signed out: the boards kept on this device, each a tap away, with a New board
+ * row at the foot. Tapping a board puts the pin on it or takes it off again.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LocalBoardPickerSheet(
+    graph: PinitGraph,
+    pin: Pin,
+    onDismiss: () -> Unit,
+) {
+    var boards by remember { mutableStateOf(graph.localBoards()) }
+    var creating by remember { mutableStateOf(false) }
+    var savedTo by remember { mutableStateOf<String?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = null,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+        ) {
+            PebbleSheetHeader(title = "Save to a board", subtitle = "Boards on this device", onClose = onDismiss)
+            if (savedTo != null) {
+                Text(
+                    text = "Saved to $savedTo",
+                    style = PebbleType.caption,
+                    color = pebble.accentDeep,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
+            boards.forEach { board ->
+                val on = board.pins.any { it.id == pin.id }
+                PebbleNavRow(
+                    title = board.name,
+                    subtitle = "${board.pins.size} ${if (board.pins.size == 1) "pin" else "pins"}",
+                    icon = PebblifyIcons.Bookmark,
+                    trailing = {
+                        if (on) {
+                            androidx.compose.material3.Icon(
+                                imageVector = PebblifyIcons.Check,
+                                contentDescription = "Saved here",
+                                tint = pebble.accent,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
+                    onClick = {
+                        val now = graph.togglePinOnLocalBoard(board.id, pin)
+                        boards = graph.localBoards()
+                        savedTo = if (now) board.name else null
+                    },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            PebbleNavRow(
+                title = "New board",
+                subtitle = "Make one on this device",
+                icon = PebblifyIcons.Add,
+                onClick = { creating = true },
+            )
+        }
+    }
+
+    if (creating) {
+        LocalBoardNameDialog(
+            title = "New board",
+            name = "",
+            description = "",
+            onDismiss = { creating = false },
+            onSave = { name, description ->
+                val board = graph.createLocalBoard(name, description)
+                graph.togglePinOnLocalBoard(board.id, pin)
+                boards = graph.localBoards()
+                savedTo = board.name
+                creating = false
+            },
+        )
     }
 }

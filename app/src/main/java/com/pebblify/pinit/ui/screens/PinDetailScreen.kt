@@ -113,6 +113,7 @@ fun PinDetailScreen(
     var sending by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
     var saveTarget by remember { mutableStateOf<Pin?>(null) }
+    var showLocalBoards by remember { mutableStateOf(false) }
     var showDownload by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
     var showSlides by remember { mutableStateOf(false) }
@@ -276,14 +277,8 @@ fun PinDetailScreen(
                                         if (graph.loggedIn) {
                                             showSave = true
                                         } else {
-                                            // No account: the pin is kept on the device instead.
-                                            val now = graph.toggleLocalSave(loaded)
-                                            Toast
-                                                .makeText(
-                                                    context,
-                                                    if (now) "Saved on this device" else "Removed from this device",
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
+                                            // No account: the pin goes on a board kept on this device.
+                                            showLocalBoards = true
                                         }
                                     },
                                     leading = PebblifyIcons.Add,
@@ -604,6 +599,10 @@ fun PinDetailScreen(
                 }
             },
         )
+    }
+
+    if (showLocalBoards && pin != null) {
+        LocalBoardPickerSheet(graph = graph, pin = pin!!, onDismiss = { showLocalBoards = false })
     }
 
     if (showSave) {

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import com.pebblify.pinit.ui.screens.LocalBoardScreen
 import com.pebblify.pinit.ui.screens.LocalSavedScreen
 import com.pebblify.pinit.ui.screens.onboarding.OnboardingScreen
 import com.pebblify.pinit.ui.screens.AccountScreen
@@ -256,6 +257,17 @@ fun PinitApp() {
                 
                     }
                 }
+                composable("local-board/{boardId}") { entry ->
+                    PebblePage {
+                        val boardId = entry.arguments?.getString("boardId").orEmpty()
+                        LocalBoardScreen(
+                            graph = graph,
+                            boardId = boardId,
+                            onBack = { navController.popBackStack() },
+                            onOpenPin = { navController.navigate(Routes.pin(it)) },
+                        )
+                    }
+                }
                 composable("board/{username}/{slug}") { entry ->
                     PebblePage {
                     val username = entry.arguments?.getString("username").orEmpty()
@@ -290,6 +302,7 @@ fun PinitApp() {
                             graph = graph,
                             onBack = { navController.popBackStack() },
                             onOpenPin = { navController.navigate(Routes.pin(it)) },
+                            onOpenBoard = { navController.navigate("local-board/$it") },
                         )
                     } else
                     SavedScreen(
