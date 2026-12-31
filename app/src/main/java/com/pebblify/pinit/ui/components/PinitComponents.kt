@@ -167,6 +167,28 @@ fun PinGrid(
     }
 }
 
+/**
+ * Packs pins into two columns by running height, so a short pin never leaves a hole under it the
+ * way a fixed row of two does. A pin's share of the column is 1 / its width-over-height ratio.
+ */
+fun masonryColumns(pins: List<Pin>): List<List<Pin>> {
+    val left = mutableListOf<Pin>()
+    val right = mutableListOf<Pin>()
+    var leftHeight = 0f
+    var rightHeight = 0f
+    for (pin in pins) {
+        val height = 1f / pin.ratio
+        if (leftHeight <= rightHeight) {
+            left.add(pin)
+            leftHeight += height
+        } else {
+            right.add(pin)
+            rightHeight += height
+        }
+    }
+    return listOf(left, right)
+}
+
 /** A board as a slab card: cover, name and how many pins it holds. */
 @Composable
 fun BoardCard(board: Board, onClick: () -> Unit, modifier: Modifier = Modifier) {

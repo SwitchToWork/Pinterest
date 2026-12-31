@@ -59,6 +59,7 @@ import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.LoadingBox
 import com.pebblify.pinit.ui.components.PinCard
+import com.pebblify.pinit.ui.components.masonryColumns
 import com.pebblify.pinit.ui.pebble.PebbleCard
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
@@ -399,20 +400,22 @@ fun PinDetailScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )
                             }
-                            items(related.chunked(2)) { row ->
+                            item {
+                                // Two columns packed by height, so a short pin leaves no gap under it.
+                                val columns = remember(related) { masonryColumns(related) }
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    for (item in row) {
-                                        PinCard(
-                                            pin = item,
-                                            onClick = { onOpenPin(item.id) },
+                                    for (column in columns) {
+                                        Column(
                                             modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    if (row.size == 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            for (item in column) {
+                                                PinCard(pin = item, onClick = { onOpenPin(item.id) })
+                                            }
+                                        }
                                     }
                                 }
                             }

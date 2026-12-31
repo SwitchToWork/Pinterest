@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -331,21 +335,23 @@ private fun ProfileBoards(
     onOpenDownloads: () -> Unit,
     onOpenPeople: (Boolean) -> Unit = {},
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+    // Staggered, not a fixed grid: the account's pins are all different heights, and a fixed row
+    // would leave a hole under every short one.
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalItemSpacing = 10.dp,
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(span = StaggeredGridItemSpan.FullLine) {
             ProfileHeader(
                 user = user,
                 onFollowers = { onOpenPeople(true) },
                 onFollowing = { onOpenPeople(false) },
             )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(span = StaggeredGridItemSpan.FullLine) {
             PebbleNavRow(
                 title = "Saved boards",
                 subtitle = "${boards.size} ${if (boards.size == 1) "board" else "boards"} · create and manage them",
@@ -354,7 +360,7 @@ private fun ProfileBoards(
                 onClick = onOpenSaved,
             )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(span = StaggeredGridItemSpan.FullLine) {
             PebbleNavRow(
                 title = "Downloads",
                 subtitle = "Photos and videos saved to this phone",
@@ -363,7 +369,7 @@ private fun ProfileBoards(
                 onClick = onOpenDownloads,
             )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(span = StaggeredGridItemSpan.FullLine) {
             PebbleSegmented(
                 options = listOf("Pins", "Boards"),
                 selected = tab,
@@ -374,13 +380,13 @@ private fun ProfileBoards(
 
         if (tab == 0) {
             if (pins.items.isEmpty() && pins.error != null) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(span = StaggeredGridItemSpan.FullLine) {
                     ErrorBox(pins.error.orEmpty(), { scope.launch { pins.refresh() } })
                 }
             } else if (pins.items.isEmpty() && pins.loading) {
-                item(span = { GridItemSpan(maxLineSpan) }) { LoadingBox(modifier = Modifier.height(200.dp)) }
+                item(span = StaggeredGridItemSpan.FullLine) { LoadingBox(modifier = Modifier.height(200.dp)) }
             } else if (pins.items.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(span = StaggeredGridItemSpan.FullLine) {
                     EmptyBox(
                         title = "No pins yet",
                         message = "Pins you create show up here.",
@@ -390,11 +396,11 @@ private fun ProfileBoards(
                 items(pins.items, key = { "pin-" + it.id }) { pin ->
                     PinCard(pin = pin, onClick = { onOpenPin(pin) })
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) { FeedFooter(state = pins, scope = scope) }
+                item(span = StaggeredGridItemSpan.FullLine) { FeedFooter(state = pins, scope = scope) }
             }
         } else {
             if (boards.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(span = StaggeredGridItemSpan.FullLine) {
                     Text(
                         text = "No boards yet.",
                         style = PebbleType.body,
