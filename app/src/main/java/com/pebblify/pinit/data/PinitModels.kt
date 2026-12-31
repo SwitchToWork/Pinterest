@@ -39,6 +39,11 @@ data class Pin(
     val qualities: List<PinQuality> = emptyList(),
     /** The video renditions Pinterest offers, best first. */
     val videoQualities: List<PinQuality> = emptyList(),
+    /**
+     * Whether Pinterest actually sent a save count for this pin. Feeds such as the home feed send
+     * pins without their stats, so a 0 there means "not given", not "nobody saved it".
+     */
+    val savesKnown: Boolean = false,
 ) {
     /** Width over height, clamped so a broken image cannot collapse a card. */
     val ratio: Float
@@ -130,6 +135,7 @@ fun parsePin(o: JsonObject): Pin? {
     val aggregated = o.obj("aggregated_pin_data")
     val stats = aggregated?.obj("aggregated_stats")
     val saves = stats?.int("saves") ?: o.int("repin_count") ?: 0
+    val savesKnown = stats?.containsKey("saves") == true || o.int("repin_count") != null
     val comments = aggregated?.int("comment_count") ?: o.int("comment_count") ?: 0
     val title = o.str("title")?.takeIf { it.isNotBlank() } ?: o.str("grid_title").orEmpty()
     val description = o.str("description")?.takeIf { it.isNotBlank() } ?: o.str("closeup_description").orEmpty()
@@ -148,6 +154,7 @@ fun parsePin(o: JsonObject): Pin? {
         pinnerAvatar = pinner?.str("image_small_url") ?: pinner?.str("image_xlarge_url"),
         boardName = o.obj("board")?.str("name"),
         saves = saves,
+        savesKnown = savesKnown,
         comments = comments,
         aggregatedPinId = aggregated?.str("id"),
         isVideo = o.bool("is_video") == true || o["videos"] != null,

@@ -92,23 +92,27 @@ class PinterestClient(private val session: PinitSession) {
         }
 
     /** The home feed field set that last carried the pin stats; starts with the web client's. */
-    private var homeFeedFieldSet: String = "hf_grid"
+    private var homeFeedFieldSet: String = HOME_FEED_FIELD_SETS.first()
 
     // ---------------------------------------------------------------- feeds
 
     /**
-     * The home feed. `hf_grid` is the field set the web client sends, but it can leave the pin's
-     * aggregated stats (saves, comments) out — every card then reads "0 saves". When a page comes
-     * back with no stats on any pin, the same page is asked for once more with `hifi`, and if that
-     * carries the stats the feed keeps using it for the rest of the session.
+     * The home feed. Pinterest's own web client asks with `field_set_key: "hf_grid"`, and that
+     * field set can leave the pin's aggregated stats (saves, comments) out — every card then has
+     * no save count at all. When a page comes back with no stats on any pin, the same page is
+     * asked for once more under each other known field set, and the first that carries the stats
+     * is kept for the rest of the session.
      */
     suspend fun homeFeed(bookmark: String? = null): Page<Pin> {
         val (page, hasStats) = homeFeedPage(bookmark, homeFeedFieldSet)
-        if (bookmark == null && !hasStats && homeFeedFieldSet != RICH_FIELD_SET) {
-            val rich = runCatching { homeFeedPage(null, RICH_FIELD_SET) }.getOrNull()
-            if (rich != null && rich.second) {
-                homeFeedFieldSet = RICH_FIELD_SET
-                return rich.first
+        if (bookmark == null && !hasStats) {
+            for (candidate in HOME_FEED_FIELD_SETS) {
+                if (candidate == homeFeedFieldSet) continue
+                val next = runCatching { homeFeedPage(null, candidate) }.getOrNull() ?: continue
+                if (next.second) {
+                    homeFeedFieldSet = candidate
+                    return next.first
+                }
             }
         }
         return page
@@ -129,7 +133,8 @@ class PinterestClient(private val session: PinitSession) {
         val hasStats =
             (data as? JsonArray)?.any { element ->
                 val item = element as? JsonObject ?: return@any false
-                item["aggregated_pin_data"] != null || item["repin_count"] != null
+                val stats = item.obj("aggregated_pin_data")?.obj("aggregated_stats")
+                stats?.containsKey("saves") == true || item.containsKey("repin_count")
             } ?: false
         return Page(pinsFrom(data), response.bookmark()) to hasStats
     }
@@ -623,8 +628,8 @@ class PinterestClient(private val session: PinitSession) {
         }
 
     companion object {
-        /** The home feed field set that carries the pin's aggregated stats, used when hf_grid does not. */
-        private const val RICH_FIELD_SET = "hifi"
+        /** Home feed field sets to try, in order, until one carries the pin's save count. */
+        private val HOME_FEED_FIELD_SETS = listOf("hf_grid", "hifi", "hf_grid_partner")
 
         /** Chrome on Windows, the same identity the captured web client uses. */
         const val USER_AGENT =

@@ -122,12 +122,17 @@ fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (pin.pinnerName.isNotBlank() || pin.saves > 0) {
+            // A feed that sends no save count gets no "0 saves": the pinner (and the board, when
+            // there is one) is what Pinterest itself shows under a pin.
+            val meta =
+                listOf(
+                    pin.pinnerName.ifBlank { pin.pinnerUsername },
+                    if (pin.savesKnown) "${pin.saves} saves" else pin.boardName.orEmpty(),
+                ).filter { it.isNotBlank() }.joinToString(" · ")
+            if (meta.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = listOf(pin.pinnerName.ifBlank { pin.pinnerUsername }, "${pin.saves} saves")
-                        .filter { it.isNotBlank() }
-                        .joinToString(" · "),
+                    text = meta,
                     style = PebbleType.caption,
                     color = pebble.muted,
                     maxLines = 1,
