@@ -1,5 +1,9 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +74,10 @@ fun CreatePinScreen(graph: PinitGraph) {
     val scroll = rememberScrollState()
 
     var imageUrl by remember { mutableStateOf("") }
+    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    var uploadId by remember { mutableStateOf<Long?>(null) }
+    var signature by remember { mutableStateOf<String?>(null) }
+    var uploading by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var link by remember { mutableStateOf("") }
@@ -84,6 +92,34 @@ fun CreatePinScreen(graph: PinitGraph) {
     var showBoard by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
     var showTopics by remember { mutableStateOf(false) }
+
+    // The phone's photo picker: the picture is uploaded to Pinterest straight away, so Create
+    // only has to name the pin.
+    val pickPhoto =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                pickedUri = uri
+                uploadId = null
+                signature = null
+                imageUrl = ""
+                uploading = true
+                error = null
+                scope.launch {
+                    try {
+                        val bytes =
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("Could not read that photo")
+                        val (id, sig) = graph.client.uploadImage(bytes)
+                        uploadId = id
+                        signature = sig
+                    } catch (e: Exception) {
+                        error = e.message ?: "Could not upload the photo"
+                        pickedUri = null
+                    }
+                    uploading = false
+                }
+            }
+        }
 
     LaunchedEffect(Unit) {
         try {
@@ -156,9 +192,9 @@ fun CreatePinScreen(graph: PinitGraph) {
                         .background(pebble.panel),
                 contentAlignment = Alignment.Center,
             ) {
-                if (imageUrl.isNotBlank()) {
+                if (pickedUri != null || imageUrl.isNotBlank()) {
                     AsyncImage(
-                        model = imageUrl.trim(),
+                        model = pickedUri ?: imageUrl.trim(),
                         contentDescription = "Pin preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -173,10 +209,14 @@ fun CreatePinScreen(graph: PinitGraph) {
                 }
                 PebbleRoundButton(
                     icon = PebblifyIcons.Edit,
-                    description = "Edit the image",
+                    description = "Choose a photo from this phone",
                     size = 36.dp,
                     iconSize = 17.dp,
-                    onClick = { /* the image link field below is the editor */ },
+                    onClick = {
+                        pickPhoto.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                 )
             }
@@ -185,10 +225,44 @@ fun CreatePinScreen(graph: PinitGraph) {
             CreateField(
                 label = "Image link",
                 value = imageUrl,
-                onValueChange = { imageUrl = it },
+                onValueChange = {
+                    imageUrl = it
+                    if (it.isNotBlank()) {
+                        pickedUri = null
+                        uploadId = null
+                        signature = null
+                    }
+                },
                 placeholder = "Paste the image's link (https://…)",
                 singleLine = true,
             )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PebbleActionButton(
+                    text = when {
+                        uploading -> "Uploading…"
+                        uploadId != null -> "Photo ready"
+                        else -> "Choose from phone"
+                    },
+                    enabled = !uploading,
+                    onClick = {
+                        pickPhoto.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
+                )
+                if (uploadId != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Uploaded to Pinterest",
+                        style = PebbleType.caption,
+                        color = pebble.muted,
+                    )
+                }
+            }
             Spacer(Modifier.height(10.dp))
 
             CreateField(
@@ -257,23 +331,45 @@ fun CreatePinScreen(graph: PinitGraph) {
             Spacer(Modifier.weight(1f))
             PebbleActionButton(
                 text = if (posting) "Creating…" else "Create",
-                enabled = !posting && imageUrl.isNotBlank() && boardId.isNotBlank(),
+                enabled =
+                    !posting &&
+                        !uploading &&
+                        (uploadId != null || imageUrl.isNotBlank()) &&
+                        boardId.isNotBlank(),
                 onClick = {
                     posting = true
                     error = null
                     scope.launch {
                         try {
-                            graph.client.createPin(
-                                imageUrl = imageUrl.trim(),
-                                title = title.trim(),
-                                description = description.trim(),
-                                link = link.trim().ifBlank { null },
-                                boardId = boardId,
-                                altText = altText.trim(),
-                                sectionId = sectionId,
-                            )
+                            val id = uploadId
+                            val sig = signature
+                            if (id != null && sig != null) {
+                                graph.client.createPinFromUpload(
+                                    uploadId = id,
+                                    imageSignature = sig,
+                                    title = title.trim(),
+                                    description = description.trim(),
+                                    link = link.trim().ifBlank { null },
+                                    boardId = boardId,
+                                    altText = altText.trim(),
+                                    sectionId = sectionId,
+                                )
+                            } else {
+                                graph.client.createPin(
+                                    imageUrl = imageUrl.trim(),
+                                    title = title.trim(),
+                                    description = description.trim(),
+                                    link = link.trim().ifBlank { null },
+                                    boardId = boardId,
+                                    altText = altText.trim(),
+                                    sectionId = sectionId,
+                                )
+                            }
                             Toast.makeText(context, "Pinned to ${boardName ?: "your board"}", Toast.LENGTH_SHORT).show()
                             imageUrl = ""
+                            pickedUri = null
+                            uploadId = null
+                            signature = null
                             title = ""
                             description = ""
                             link = ""

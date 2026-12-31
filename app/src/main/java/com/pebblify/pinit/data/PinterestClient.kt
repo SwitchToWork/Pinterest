@@ -1,5 +1,10 @@
 package com.pebblify.pinit.data
 
+import java.util.UUID
+import kotlinx.coroutines.delay
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +41,9 @@ class PinterestClient(private val session: PinitSession) {
         ignoreUnknownKeys = true
         isLenient = true
     }
+
+    /** For the S3 upload: Pinterest's cookies must not travel to the bucket. */
+    private val uploadHttp: OkHttpClient = OkHttpClient()
 
     private val http: OkHttpClient =
         OkHttpClient
@@ -470,6 +478,116 @@ class PinterestClient(private val session: PinitSession) {
         resource("PinResource", "create", options, sourceUrl, post = true)
     }
 
+    /**
+     * Uploads a picture from the phone to Pinterest, the way its own pin builder does it: register
+     * a media upload (`/v3/media/uploads/register/batch/`), post the bytes to the S3 bucket with
+     * the parameters Pinterest hands back, then poll `VIPResource` until the picture is processed
+     * and Pinterest returns its signature. The pair goes into [createPinFromUpload].
+     */
+    suspend fun uploadImage(bytes: ByteArray, mimeType: String = "image/jpeg"): Pair<Long, String> =
+        withContext(Dispatchers.IO) {
+            val uploadId = UUID.randomUUID().toString()
+            val mediaInfo =
+                buildJsonObject {
+                    put("id", uploadId)
+                    put("media_type", "image-story-pin")
+                }
+            val registerOptions =
+                buildJsonObject {
+                    put("url", "/v3/media/uploads/register/batch/")
+                    put("data", buildJsonObject { put("media_info_list", buildJsonArray { add(JsonPrimitive(mediaInfo.toString())) }.toString()) })
+                }
+            val registered = resource("ApiResource", "create", registerOptions, "/pin-creation-tool/", post = true)
+            val data = registered["data"] as? JsonObject ?: throw PinitException("Pinterest did not open an upload")
+
+            // The entry carries the S3 form fields under upload_parameters (or s3_upload_data).
+            var entry: JsonObject? = null
+            for ((_, value) in data) {
+                val candidate = value as? JsonObject ?: continue
+                if (candidate["upload_parameters"] != null || candidate["s3_upload_data"] != null) {
+                    entry = candidate
+                    break
+                }
+            }
+            val upload = entry ?: throw PinitException("Pinterest did not say where to upload the picture")
+            val params = upload.obj("upload_parameters") ?: upload.obj("s3_upload_data")
+            val uploadUrl = upload.str("upload_url") ?: S3_UPLOAD_URL
+            val id = upload.str("upload_id") ?: uploadId
+
+            // The form goes to S3, not to Pinterest: no Pinterest cookies on this request.
+            val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            if (params != null) {
+                for ((key, value) in params) {
+                    if (key == "file") continue
+                    form.addFormDataPart(key, (value as? JsonPrimitive)?.contentOrNull ?: value.toString())
+                }
+            }
+            form.addFormDataPart("file", "pinit-upload.jpg", bytes.toRequestBody(mimeType.toMediaTypeOrNull()))
+            val s3Request =
+                Request
+                    .Builder()
+                    .url(uploadUrl)
+                    .post(form.build())
+                    .header("Origin", "https://www.pinterest.com")
+                    .header("Referer", "https://www.pinterest.com/")
+                    .build()
+            uploadHttp.newCall(s3Request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw PinitException("The picture upload was refused (HTTP ${response.code})")
+                }
+            }
+
+            // Wait for Pinterest to finish processing it and hand back the signature.
+            var signature: String? = null
+            var tries = 0
+            while (signature == null && tries < 30) {
+                val options =
+                    buildJsonObject {
+                        put("upload_ids", buildJsonArray { add(JsonPrimitive(id)) })
+                    }
+                val polled = runCatching { resource("VIPResource", "get", options, "/pin-creation-tool/") }.getOrNull()
+                val info = polled?.let { response ->
+                    val body = response["data"] as? JsonObject
+                    body?.obj(id) ?: body
+                }
+                signature = info?.str("signature") ?: info?.str("image_signature")
+                if (signature == null) {
+                    delay(1500)
+                    tries += 1
+                }
+            }
+            val found = signature ?: throw PinitException("Pinterest did not finish the picture upload")
+            val numericId = id.toLongOrNull() ?: throw PinitException("Pinterest sent an upload id Pinit could not read")
+            numericId to found
+        }
+
+    /** Creates a pin from a picture already uploaded with [uploadImage]. */
+    suspend fun createPinFromUpload(
+        uploadId: Long,
+        imageSignature: String,
+        title: String,
+        description: String,
+        link: String?,
+        boardId: String,
+        altText: String = "",
+        sectionId: String? = null,
+    ) {
+        val options =
+            buildJsonObject {
+                put("board_id", boardId)
+                put("description", description)
+                put("link", link?.takeIf { it.isNotBlank() } ?: "")
+                put("title", title)
+                put("alt_text", altText)
+                put("upload_id", uploadId)
+                put("image_signature", imageSignature)
+                put("method", "uploaded")
+                put("scrape_metric", buildJsonObject { put("source", "www_url_scrape") })
+                if (!sectionId.isNullOrBlank()) put("section", sectionId)
+            }
+        resource("PinResource", "create", options, "/pin-creation-tool/", post = true)
+    }
+
     suspend fun updateBoard(boardId: String, name: String, description: String) {
         val options =
             buildJsonObject {
@@ -646,6 +764,8 @@ class PinterestClient(private val session: PinitSession) {
         }
 
     companion object {
+        private const val S3_UPLOAD_URL = "https://pinterest-media-upload.s3-accelerate.amazonaws.com/"
+
         /** Home feed field sets to try, in order, until one carries the pin's save count. */
         private val HOME_FEED_FIELD_SETS = listOf("hf_grid", "hifi", "hf_grid_partner")
 
