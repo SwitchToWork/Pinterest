@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import com.pebblify.pinit.ui.pebble.PebbleDesign
@@ -139,6 +140,10 @@ fun PebbleScrollAwayLayout(
         modifier =
             modifier
                 .fillMaxSize()
+                // The header is moved up in the layout phase as the feed scrolls, and a layout does
+                // not clip what its children draw outside it — without this the chips keep being
+                // drawn over the status bar once the header has slid past the top edge.
+                .clipToBounds()
                 .nestedScroll(behavior.nestedScrollConnection)
                 .drawWithContent {
                     drawContent()
