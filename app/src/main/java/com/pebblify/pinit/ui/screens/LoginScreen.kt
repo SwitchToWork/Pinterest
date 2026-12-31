@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +29,27 @@ import com.pebblify.pinit.ui.theme.PebbleType
 import com.pebblify.pinit.ui.theme.pebble
 import kotlinx.coroutines.launch
 
+/** Where the login page lives: the session is read back from these origins. */
+private val COOKIE_ORIGINS =
+    listOf(
+        "https://www.pinterest.com",
+        "https://id.pinterest.com",
+        "https://www.pinterest.co.uk",
+    )
+
+/** Pages that are still part of signing in; a page here never counts as a finished login. */
+private val LOGIN_PATHS = listOf("/login", "/signup", "/password", "/email", "/reset", "/oauth")
+
 /**
  * Sign in the same way PebbleTube signs in to YouTube: a real Pinterest login
  * page in a WebView, and the cookies that page ends up with are the session.
+ *
+ * Pinterest's login does not always land back on a page the app can recognise
+ * as "signed in", so the screen never relies on that alone:
+ *  - every finished page is checked quietly against the session (a real API
+ *    call), and
+ *  - the "Continue with this session" button is always there to read the
+ *    cookies the WebView holds right now, whatever page it is on.
  *
  * Nothing is typed into this app's own fields — the page is Pinterest's own,
  * so a password never passes through Pinit.
@@ -39,11 +58,38 @@ import kotlinx.coroutines.launch
 @Composable
 fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
     val scope = rememberCoroutineScope()
+    var webView by remember { mutableStateOf<WebView?>(null) }
     var working by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    fun finish(cookies: String) {
+    /** Every cookie the WebView holds for Pinterest, merged into one header string. */
+    fun readCookies(view: WebView?): String {
+        val manager = CookieManager.getInstance()
+        manager.flush()
+        val jar = LinkedHashMap<String, String>()
+        val origins = listOfNotNull(view?.url) + COOKIE_ORIGINS
+        for (origin in origins) {
+            val raw = manager.getCookie(origin) ?: continue
+            for (part in raw.split(";")) {
+                val index = part.indexOf('=')
+                if (index > 0) jar[part.substring(0, index).trim()] = part.substring(index + 1).trim()
+            }
+        }
+        return jar.entries.joinToString("; ") { "${it.key}=${it.value}" }
+    }
+
+    /**
+     * Takes the cookies the WebView has right now as the session and proves
+     * them with a real call. [report] shows the reason on screen; the quiet
+     * page-load check leaves the page alone when it fails.
+     */
+    fun useSession(view: WebView?, report: Boolean) {
         if (working) return
+        val cookies = readCookies(view)
+        if (cookies.isBlank()) {
+            if (report) error = "No Pinterest session yet — finish logging in on the page first."
+            return
+        }
         working = true
         error = null
         scope.launch {
@@ -51,11 +97,12 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
             try {
                 graph.client.bootstrap()
                 val me = graph.client.me()
+                if (me.username.isBlank()) throw IllegalStateException("Pinterest did not return the account name")
                 graph.session.saveProfile(me.username, me.fullName, me.avatar.orEmpty())
                 graph.loggedIn = true
                 onSignedIn()
             } catch (e: Exception) {
-                error = e.message ?: "Could not finish signing in"
+                if (report) error = e.message ?: "Could not use this session"
                 working = false
             }
         }
@@ -64,7 +111,7 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().background(pebble.bg)) {
         PinitTopBar(title = "Sign in to Pinterest")
         Text(
-            text = "Log in on Pinterest's own page. Pinit keeps only the session cookies, the same way it would keep a browser session.",
+            text = "Log in on Pinterest's own page. When you are signed in, tap “Continue with this session”.",
             style = PebbleType.caption,
             color = pebble.muted,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -84,18 +131,22 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
                     WebView(context).apply {
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        // A phone browser identity, so Pinterest serves its touch layout rather than the desktop page.
+                        settings.userAgentString =
+                            "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) " +
+                            "Chrome/152.0.0.0 Mobile Safari/537.36"
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         webViewClient =
                             object : WebViewClient() {
                                 override fun onPageFinished(view: WebView?, url: String?) {
-                                    val cookies =
-                                        CookieManager.getInstance().getCookie("https://www.pinterest.com")
-                                            ?: return
-                                    // `_auth=1` is the cookie Pinterest sets on a real login.
-                                    if (cookies.contains("_auth=1")) finish(cookies)
+                                    val path = url.orEmpty()
+                                    if (LOGIN_PATHS.any { path.contains(it) }) return
+                                    // Quietly try the session this page now holds.
+                                    useSession(view, report = false)
                                 }
                             }
+                        webView = this
                         loadUrl("https://www.pinterest.com/login/")
                     }
                 },
@@ -107,6 +158,21 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
                 ) {
                     CircularProgressIndicator(color = pebble.accent)
                 }
+            }
+        }
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(pebble.card)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Button(
+                onClick = { useSession(webView, report = true) },
+                enabled = !working,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Continue with this session", style = PebbleType.pill)
             }
         }
     }
