@@ -138,8 +138,8 @@ internal fun PebbleTabRow(
     onSelect: (Int) -> Unit,
     labels: NavLabels,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 23.dp,
-    itemHeight: Dp = 52.dp,
+    iconSize: Dp = 22.dp,
+    itemHeight: Dp = 46.dp,
 ) {
     val pal = pebble
     val scope = rememberCoroutineScope()
@@ -347,7 +347,7 @@ fun PebbleNavBar(
                         WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
                     ),
                 ).padding(horizontal = PebbleDim.gutter, vertical = 8.dp)
-                .height(66.dp)
+                .height(60.dp)
                 .pebbleGlass(
                     backdrop = backdrop,
                     shape = shape,
@@ -383,7 +383,7 @@ fun PebbleFloatingNavBar(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 44.dp, vertical = 10.dp)
-                .height(64.dp)
+                .height(58.dp)
                 .pebbleGlass(
                     backdrop = backdrop,
                     shape = shape,
@@ -397,7 +397,7 @@ fun PebbleFloatingNavBar(
             onSelect = onSelect,
             labels = labels,
             modifier = Modifier.fillMaxSize(),
-            iconSize = 22.dp,
+            iconSize = 21.dp,
         )
     }
 }

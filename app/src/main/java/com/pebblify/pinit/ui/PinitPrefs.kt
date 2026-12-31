@@ -40,6 +40,7 @@ enum class NavLabels {
         }
 
     companion object {
-        fun fromName(raw: String?): NavLabels = entries.firstOrNull { it.name == raw } ?: ALWAYS
+        /** Only the chosen tab wears its name by default — the compact bar, like Mochy-Music's. */
+        fun fromName(raw: String?): NavLabels = entries.firstOrNull { it.name == raw } ?: SELECTED
     }
 }

@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -134,6 +136,21 @@ fun PinitApp() {
                 popExitTransition = {
                     slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, NavigationMotion.PageSlide)
                 },
+                // A back gesture seeks these by its progress, so they run on one linear duration and
+                // follow the finger: the page slides back out the way it came in. Without them the
+                // system's own back animation shrinks the page to the middle of the screen.
+                predictivePopEnterTransition = {
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.End,
+                        tween(PREDICTIVE_BACK_MS, easing = LinearEasing),
+                    ) { it / UNDERNEATH_SHARE }
+                },
+                predictivePopExitTransition = {
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.End,
+                        tween(PREDICTIVE_BACK_MS, easing = LinearEasing),
+                    )
+                },
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
@@ -255,3 +272,6 @@ private tailrec fun Context.findActivity(): Activity? =
 
 /** How much of the page underneath stays in place while a page slides over it: a quarter. */
 private const val UNDERNEATH_SHARE = 4
+
+/** The back gesture's slide, matched to how long a full swipe takes to settle. */
+private const val PREDICTIVE_BACK_MS = 300
