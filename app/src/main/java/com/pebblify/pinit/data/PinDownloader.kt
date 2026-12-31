@@ -47,10 +47,16 @@ private fun fetchText(url: String): String? =
         }
     }.getOrNull()
 
+/** The bytes, or null; [lastError] then says what the server answered. */
+private var lastError: String? = null
+
 private fun fetchBytes(url: String): ByteArray? =
     runCatching {
         mediaClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) return@use null
+            if (!response.isSuccessful) {
+                lastError = "HTTP ${response.code}"
+                return@use null
+            }
             response.body?.bytes()
         }
     }.getOrNull()
@@ -172,7 +178,9 @@ suspend fun downloadFrom(context: Context, pin: Pin, url: String, type: String):
         try {
             val bytes =
                 if (url.contains(".m3u8")) resolveHls(url) else fetchBytes(url)
-            if (bytes == null) return@withContext DownloadOutcome(false, "Could not download this pin")
+            if (bytes == null) {
+                return@withContext DownloadOutcome(false, "Could not download this pin" + (lastError?.let { " ($it)" } ?: ""))
+            }
             if (type == "video") {
                 val uri = saveVideo(context, bytes, "pinit_${stamp}.mp4")
                 if (uri != null) return@withContext record(context, pin, title, uri, "video")

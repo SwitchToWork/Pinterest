@@ -35,6 +35,7 @@ import com.pebblify.pinit.ui.screens.AppearanceScreen
 import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
 import com.pebblify.pinit.ui.screens.about.AboutScreen
+import com.pebblify.pinit.ui.screens.about.DiagnosticsScreen
 import com.pebblify.pinit.ui.screens.about.FeatureRequestsScreen
 import com.pebblify.pinit.ui.screens.about.HallOfFameScreen
 import com.pebblify.pinit.ui.screens.about.UpdateScreen
@@ -60,6 +61,7 @@ object Routes {
     const val HALL_OF_FAME = "hall_of_fame"
     const val FEATURE_REQUESTS = "feature_requests"
     const val UPDATE = "update"
+    const val DIAGNOSTICS = "diagnostics"
 
     fun pin(id: String) = "pin/$id"
 
@@ -189,12 +191,16 @@ fun PinitApp() {
                         onOpenHallOfFame = { navController.navigate(Routes.HALL_OF_FAME) },
                         onOpenFeatureRequests = { navController.navigate(Routes.FEATURE_REQUESTS) },
                         onOpenUpdate = { navController.navigate(Routes.UPDATE) },
+                        onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                     )
                 }
                 composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.HALL_OF_FAME) { HallOfFameScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.FEATURE_REQUESTS) { FeatureRequestsScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.DIAGNOSTICS) {
+                    DiagnosticsScreen(graph = graph, onBack = { navController.popBackStack() })
+                }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
                         graph = graph,

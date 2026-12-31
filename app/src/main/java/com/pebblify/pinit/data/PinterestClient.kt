@@ -428,23 +428,46 @@ class PinterestClient(private val session: PinitSession) {
     }
 
     suspend fun boardSections(boardId: String): List<BoardSection> {
-        val options = buildJsonObject { put("board_id", boardId) }
+        val options =
+            buildJsonObject {
+                put("isPrefetch", false)
+                put("board_id", boardId)
+                put("page_size", 25)
+                put("redux_normalize_feed", true)
+                put("bookmarks", buildJsonArray { })
+            }
         val response = resource("BoardSectionsResource", "get", options, "/")
         val items = response["data"] as? JsonArray ?: return emptyList()
         return items.mapNotNull { (it as? JsonObject)?.let(::parseSection) }
     }
 
     /** The pins on a profile's grid. */
-    suspend fun userPins(username: String, bookmark: String? = null): Page<Pin> {
+    suspend fun userPins(username: String, bookmark: String? = null, userId: String? = null): Page<Pin> {
         val options =
             buildJsonObject {
                 put("username", username)
                 put("field_set_key", "grid_item")
-                put("is_own_profile_pins", false)
+                put("is_own_profile_pins", username == session.username)
                 put("page_size", 25)
                 if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
             }
-        val response = resource("UserPinsResource", "get", options, "/$username/")
+        val response =
+            try {
+                resource("UserPinsResource", "get", options, "/$username/")
+            } catch (e: PinitException) {
+                // The newer profile grid: UserActivityPinsResource, keyed by the account's id.
+                val alt =
+                    buildJsonObject {
+                        put("username", username)
+                        put("field_set_key", "grid_item")
+                        put("is_own_profile_pins", username == session.username)
+                        put("exclude_add_pin_rep", true)
+                        put("page_size", 25)
+                        if (userId != null) put("user_id", userId)
+                        if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+                    }
+                resource("UserActivityPinsResource", "get", alt, "/$username/")
+            }
         return Page(pinsFrom(response["data"]), response.bookmark())
     }
 
@@ -476,12 +499,19 @@ class PinterestClient(private val session: PinitSession) {
                 put("page_size", 25)
                 if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
             }
-        val response = resource("NewsHubResource", "get", options, "/notifications/")
+        val response =
+            try {
+                resource("NewsHubResource", "get", options, "/notifications/")
+            } catch (e: PinitException) {
+                // Pinterest has moved the notification feed more than once: NewsHubResource is the
+                // classic one, AggregatedActivityFeedResource the activity feed behind it.
+                resource("AggregatedActivityFeedResource", "get", options, "/notifications/")
+            }
         val data = response["data"]
         val items =
             when (data) {
                 is JsonArray -> data
-                is JsonObject -> data.arr("results") ?: data.arr("notifications") ?: buildJsonArray { }
+                is JsonObject -> data.arr("results") ?: data.arr("notifications") ?: data.arr("activity") ?: buildJsonArray { }
                 else -> buildJsonArray { }
             }
         return Page(items.mapNotNull { (it as? JsonObject)?.let(::parseNotification) }, response.bookmark())
@@ -539,7 +569,7 @@ class PinterestClient(private val session: PinitSession) {
                 }
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) throw PinitException("Pinterest answered ${response.code}")
+                if (!response.isSuccessful) throw PinitException("$name/$action answered HTTP ${response.code}")
                 val root =
                     runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
                         ?: throw PinitException("Pinterest sent a response Pinit could not read")

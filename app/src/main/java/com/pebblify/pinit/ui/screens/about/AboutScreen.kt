@@ -62,6 +62,7 @@ fun AboutScreen(
     onOpenHallOfFame: () -> Unit,
     onOpenFeatureRequests: () -> Unit,
     onOpenUpdate: () -> Unit,
+    onOpenDiagnostics: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val channel by produceState<TelegramChannel?>(initialValue = TelegramChannelCache.last) {
@@ -199,6 +200,14 @@ fun AboutScreen(
                     icon = PebblifyIcons.AddComment,
                     chevron = true,
                     onClick = onOpenFeatureRequests,
+                )
+                PebbleDivider(startInset = 18.dp)
+                PebbleNavRow(
+                    title = "Diagnostics",
+                    subtitle = "Test every endpoint against your account",
+                    icon = PebblifyIcons.Info,
+                    chevron = true,
+                    onClick = onOpenDiagnostics,
                 )
                 PebbleDivider(startInset = 18.dp)
                 PebbleNavRow(
