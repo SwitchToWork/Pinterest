@@ -91,12 +91,33 @@ class PinterestClient(private val session: PinitSession) {
             session.persistCookies()
         }
 
+    /** The home feed field set that last carried the pin stats; starts with the web client's. */
+    private var homeFeedFieldSet: String = "hf_grid"
+
     // ---------------------------------------------------------------- feeds
 
+    /**
+     * The home feed. `hf_grid` is the field set the web client sends, but it can leave the pin's
+     * aggregated stats (saves, comments) out — every card then reads "0 saves". When a page comes
+     * back with no stats on any pin, the same page is asked for once more with `hifi`, and if that
+     * carries the stats the feed keeps using it for the rest of the session.
+     */
     suspend fun homeFeed(bookmark: String? = null): Page<Pin> {
+        val (page, hasStats) = homeFeedPage(bookmark, homeFeedFieldSet)
+        if (bookmark == null && !hasStats && homeFeedFieldSet != RICH_FIELD_SET) {
+            val rich = runCatching { homeFeedPage(null, RICH_FIELD_SET) }.getOrNull()
+            if (rich != null && rich.second) {
+                homeFeedFieldSet = RICH_FIELD_SET
+                return rich.first
+            }
+        }
+        return page
+    }
+
+    private suspend fun homeFeedPage(bookmark: String?, fieldSet: String): Pair<Page<Pin>, Boolean> {
         val options =
             buildJsonObject {
-                put("field_set_key", "hf_grid")
+                put("field_set_key", fieldSet)
                 put("in_nux", false)
                 put("in_news_hub", false)
                 put("static_feed", false)
@@ -104,7 +125,13 @@ class PinterestClient(private val session: PinitSession) {
                 if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
             }
         val response = resource("UserHomefeedResource", "get", options, "/")
-        return Page(pinsFrom(response["data"]), response.bookmark())
+        val data = response["data"]
+        val hasStats =
+            (data as? JsonArray)?.any { element ->
+                val item = element as? JsonObject ?: return@any false
+                item["aggregated_pin_data"] != null || item["repin_count"] != null
+            } ?: false
+        return Page(pinsFrom(data), response.bookmark()) to hasStats
     }
 
     suspend fun searchPins(query: String, bookmark: String? = null): Page<Pin> {
@@ -596,6 +623,9 @@ class PinterestClient(private val session: PinitSession) {
         }
 
     companion object {
+        /** The home feed field set that carries the pin's aggregated stats, used when hf_grid does not. */
+        private const val RICH_FIELD_SET = "hifi"
+
         /** Chrome on Windows, the same identity the captured web client uses. */
         const val USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"

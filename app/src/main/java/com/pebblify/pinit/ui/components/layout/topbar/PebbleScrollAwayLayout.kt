@@ -97,10 +97,17 @@ fun PebbleScrollAwayLayout(
     modifier: Modifier = Modifier,
     state: PebbleScrollAwayState = rememberFlowScrollAwayState(),
     hideOnScroll: Boolean = true,
+    /**
+     * True when the screen starts at the window's top edge, so the header must run up under the
+     * status bar and supply that inset itself. Pinit's root already pads by the system bars, so
+     * its screens pass false: without it the header gets the status bar twice and slides up into
+     * the clock when it hides.
+     */
+    reachUnderStatusBar: Boolean = true,
     content: @Composable (topPadding: Dp) -> Unit,
 ) {
     val density = LocalDensity.current
-    val statusBarTopPx = WindowInsets.statusBars.getTop(density)
+    val statusBarTopPx = if (reachUnderStatusBar) WindowInsets.statusBars.getTop(density) else 0
     val statusBarTop = with(density) { statusBarTopPx.toDp() }
     val pinned = !hideOnScroll || rememberTouchExplorationEnabled() || flowUsesNavigationRail()
     val canScroll = rememberUpdatedState(!pinned)
@@ -125,7 +132,8 @@ fun PebbleScrollAwayLayout(
     val headerHeight =
         if (headerHeightPx > 0) with(density) { headerHeightPx.toDp() } else statusBarTop + TopAppBarDefaults.TopAppBarExpandedHeight
     val scrim = MaterialTheme.colorScheme.statusBarScrim
-    val ground = MaterialTheme.colorScheme.background
+    // The page's own ground, so the header reads as the page and not as a band of another colour.
+    val ground = com.pebblify.pinit.ui.pebble.pebble.bg
 
     Box(
         modifier =

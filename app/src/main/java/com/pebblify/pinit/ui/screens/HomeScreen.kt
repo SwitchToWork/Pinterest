@@ -69,6 +69,8 @@ fun HomeScreen(
 
     PebbleScrollAwayLayout(
         modifier = Modifier.fillMaxSize(),
+        // The app root already pads by the system bars, so the header must not add them again.
+        reachUnderStatusBar = false,
         header = {
             PebbleTopAppBar(
                 title = "Pinit",
@@ -118,27 +120,32 @@ fun HomeScreen(
             Spacer(Modifier.height(8.dp))
         },
     ) { topPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(top = topPadding)) {
+        Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.items.isEmpty() && state.error != null -> {
                     ErrorBox(
                         message = state.error.orEmpty(),
                         onRetry = { scope.launch { state.refresh() } },
+                        modifier = Modifier.padding(top = topPadding),
                     )
                 }
-                state.items.isEmpty() && state.loading -> LoadingBox()
+                state.items.isEmpty() && state.loading -> LoadingBox(modifier = Modifier.padding(top = topPadding))
                 state.items.isEmpty() -> {
                     EmptyBox(
                         title = "Your feed is empty",
                         message = "Search for something to start. Pins you save show up on the Saved tab.",
+                        modifier = Modifier.padding(top = topPadding),
                     )
                 }
                 else -> {
+                    // The grid fills the screen and pads its first row by the header's height, so
+                    // pins slide under the header (and clear it when it scrolls away) instead of
+                    // stopping at a hard edge below it.
                     PinGrid(
                         pins = state.items,
                         onOpen = onOpenPin,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding, bottom = 8.dp),
                         footer = { FeedFooter(state = state, scope = scope) },
                     )
                 }
