@@ -1,5 +1,11 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import com.pebblify.pinit.data.PinImage
+import com.pebblify.pinit.data.downloadAllSlides
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
@@ -102,6 +108,7 @@ fun PinDetailScreen(
     var showSave by remember { mutableStateOf(false) }
     var showDownload by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
+    var showSlides by remember { mutableStateOf(false) }
     var liked by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -303,7 +310,9 @@ fun PinDetailScreen(
                                 PebbleRoundButton(
                                     icon = PebblifyIcons.Download,
                                     description = "Save to device",
-                                    onClick = { showDownload = true },
+                                    onClick = {
+                                        if (loaded.slides().size > 1) showSlides = true else showDownload = true
+                                    },
                                 )
                                 if (loaded.pinnerUsername == graph.session.username) {
                                     PebbleRoundButton(
@@ -489,7 +498,7 @@ fun PinDetailScreen(
             },
             onDownload = {
                 showMenu = false
-                showDownload = true
+                if (pin!!.slides().size > 1) showSlides = true else showDownload = true
             },
             onReport = {
                 showMenu = false
@@ -509,6 +518,31 @@ fun PinDetailScreen(
                         deleting = false
                     }
                 }
+            },
+        )
+    }
+
+    if (showSlides && pin != null) {
+        SlidesSheet(
+            pin = pin!!,
+            onDismiss = { showSlides = false },
+            onDownloadSlide = { slide ->
+                showSlides = false
+                scope.launch {
+                    val outcome = downloadFrom(context, pin!!, slide.originalUrl, "photo")
+                    Toast.makeText(context, outcome.message, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDownloadAll = {
+                showSlides = false
+                scope.launch {
+                    val outcome = downloadAllSlides(context, pin!!)
+                    Toast.makeText(context, outcome.message, Toast.LENGTH_LONG).show()
+                }
+            },
+            onQuality = {
+                showSlides = false
+                showDownload = true
             },
         )
     }
@@ -664,6 +698,88 @@ internal fun SaveSheet(
             if (error != null && boards.isEmpty()) {
                 EmptyBox(title = "No boards", message = "Create a board on Pinterest and it shows up here.")
             }
+        }
+    }
+}
+
+/**
+ * The slides panel of a carousel pin: every picture the pin holds, in its own order, each one
+ * saveable on its own, with a Download all for the lot — the fifteen-image pin your example was.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SlidesSheet(
+    pin: Pin,
+    onDismiss: () -> Unit,
+    onDownloadSlide: (PinImage) -> Unit,
+    onDownloadAll: () -> Unit,
+    onQuality: () -> Unit,
+) {
+    val slides = pin.slides()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = null,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            PebbleSheetHeader(
+                title = "${slides.size} images in this pin",
+                subtitle = "Tap one to save it, or save them all",
+                onClose = onDismiss,
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                itemsIndexed(slides) { index, slide ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(0.8f)
+                                .clip(RoundedCornerShape(PebbleDim.tile))
+                                .background(pebble.panel)
+                                .clickable { onDownloadSlide(slide) },
+                    ) {
+                        AsyncImage(
+                            model = slide.url,
+                            contentDescription = "Slide ${index + 1}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Text(
+                            text = "${index + 1}",
+                            style = PebbleType.caption,
+                            color = Color.White,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(6.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.55f))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            PebbleActionButton(
+                text = "Download all (${slides.size})",
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                onClick = onDownloadAll,
+            )
+            Spacer(Modifier.height(4.dp))
+            PebbleNavRow(
+                title = "Quality options",
+                subtitle = "Pick a picture size or a video rendition",
+                icon = PebblifyIcons.HighQuality,
+                chevron = true,
+                onClick = onQuality,
+            )
         }
     }
 }

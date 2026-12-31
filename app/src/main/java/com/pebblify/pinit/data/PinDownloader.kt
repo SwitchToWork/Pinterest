@@ -136,12 +136,33 @@ suspend fun downloadPin(context: Context, pin: Pin): DownloadOutcome =
                     if (uri != null) return@withContext record(context, pin, title, uri, "video")
                 }
             }
-            val bytes = fetchBytes(pin.originalUrl) ?: fetchBytes(pin.imageUrl)
-            if (bytes != null) {
-                val uri = saveImage(context, bytes, "pinit_${stamp}.jpg")
-                if (uri != null) return@withContext record(context, pin, title, uri, "photo")
+            // Every slide of the pin, not only the first: a carousel pin carries several pictures
+            // and Pinterest's own app saves them all.
+            val slides = pin.slides()
+            var saved = 0
+            var first: DownloadOutcome? = null
+            slides.forEachIndexed { index, slide ->
+                val bytes = fetchBytes(slide.url) ?: return@forEachIndexed
+                val uri = saveImage(context, bytes, "pinit_${stamp}_${index + 1}.jpg") ?: return@forEachIndexed
+                val outcome = record(context, pin, title, uri, "photo")
+                if (first == null) first = outcome
+                saved += 1
             }
-            DownloadOutcome(false, "Could not download this pin")
+            if (saved > 0) {
+                if (saved == 1) {
+                    first ?: DownloadOutcome(true, "Photo saved to Pictures/Pinit", type = "photo", title = title)
+                } else {
+                    DownloadOutcome(
+                        ok = true,
+                        message = "$saved photos saved to Pictures/Pinit",
+                        uri = first?.uri,
+                        type = "photo",
+                        title = title,
+                    )
+                }
+            } else {
+                DownloadOutcome(false, "Could not download this pin")
+            }
         } catch (e: Exception) {
             DownloadOutcome(false, e.message ?: "Could not download this pin")
         }
@@ -191,5 +212,40 @@ suspend fun downloadFrom(context: Context, pin: Pin, url: String, type: String):
             DownloadOutcome(false, "Could not download this pin")
         } catch (e: Exception) {
             DownloadOutcome(false, e.message ?: "Could not download this pin")
+        }
+    }
+
+/**
+ * Saves every slide of a pin at full size — the Download all of the slides panel. Each slide is
+ * its own file, numbered in the pin's own order.
+ */
+suspend fun downloadAllSlides(context: Context, pin: Pin): DownloadOutcome =
+    withContext(Dispatchers.IO) {
+        val title = pin.title.ifBlank { "pin_${pin.id}" }
+        val stamp = System.currentTimeMillis()
+        val slides = pin.slides()
+        var saved = 0
+        var firstUri: String? = null
+        try {
+            slides.forEachIndexed { index, slide ->
+                val bytes = fetchBytes(slide.url) ?: return@forEachIndexed
+                val uri = saveImage(context, bytes, "pinit_${stamp}_${index + 1}.jpg") ?: return@forEachIndexed
+                val outcome = record(context, pin, title, uri, "photo")
+                if (firstUri == null) firstUri = outcome.uri
+                saved += 1
+            }
+        } catch (e: Exception) {
+            return@withContext DownloadOutcome(false, e.message ?: "Could not download this pin")
+        }
+        if (saved > 0) {
+            DownloadOutcome(
+                ok = true,
+                message = if (saved == 1) "Photo saved to Pictures/Pinit" else "$saved photos saved to Pictures/Pinit",
+                uri = firstUri,
+                type = "photo",
+                title = title,
+            )
+        } else {
+            DownloadOutcome(false, "Could not download this pin" + (lastError?.let { " ($it)" } ?: ""))
         }
     }
