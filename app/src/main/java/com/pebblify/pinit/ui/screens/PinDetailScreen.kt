@@ -127,6 +127,8 @@ fun PinDetailScreen(
         try {
             val loaded = graph.client.pin(pinId)
             pin = loaded
+            // Pinterest keeps a "Recently viewed" history; this one is kept on the device.
+            graph.addRecentPin(loaded)
             liked = loaded.liked
             loading = false
             val aggregated = loaded.aggregatedPinId

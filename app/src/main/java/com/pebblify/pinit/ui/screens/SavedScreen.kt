@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import com.pebblify.pinit.ui.components.shared.PebbleChip
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
@@ -200,6 +202,7 @@ fun BoardScreen(
     var followBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     // Which section of the board the grid is showing; null is the whole board.
     var section by remember { mutableStateOf<String?>(null) }
     var sections by remember { mutableStateOf(listOf<BoardSection>()) }
@@ -252,6 +255,15 @@ fun BoardScreen(
                         onClick = { confirmDelete = true },
                     )
                 } else if (current != null) {
+                    PebbleRoundButton(
+                        icon = PebblifyIcons.Share,
+                        description = "Share board",
+                        onClick = {
+                            clipboard.setText(AnnotatedString("https://www.pinterest.com$boardUrl"))
+                            Toast.makeText(context, "Board link copied", Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                    Spacer(Modifier.width(6.dp))
                     PebbleRoundButton(
                         icon = if (followingBoard) PebblifyIcons.Check else PebblifyIcons.Add,
                         description = if (followingBoard) "Unfollow board" else "Follow board",

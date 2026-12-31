@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
@@ -75,6 +76,7 @@ fun SearchScreen(
     var tab by rememberSaveable { mutableStateOf(0) }
     var suggestions by remember { mutableStateOf(listOf<String>()) }
     var recent by remember { mutableStateOf(graph.recentSearches()) }
+    var recentPins by remember { mutableStateOf(graph.recentPins()) }
 
     val pinState = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.searchPins(submitted, bookmark) } }
     val boardState = remember { FeedState<Board>({ it.id }) { bookmark -> graph.client.searchBoards(submitted, bookmark) } }
@@ -149,8 +151,68 @@ fun SearchScreen(
                                 )
                             }
                         }
-                    } else if (recent.isNotEmpty()) {
+                    } else if (recent.isNotEmpty() || recentPins.isNotEmpty()) {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            if (recentPins.isNotEmpty()) {
+                                item {
+                                    PebbleSectionLabel(
+                                        text = "Recently viewed",
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        trailing = {
+                                            PebblePill(
+                                                text = "Clear",
+                                                onClick = {
+                                                    graph.clearRecentPins()
+                                                    recentPins = emptyList()
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                                item {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        items(recentPins, key = { it.id }) { seen ->
+                                            Column(
+                                                modifier =
+                                                    Modifier
+                                                        .width(104.dp)
+                                                        .clip(RoundedCornerShape(PebbleDim.card))
+                                                        .clickable { onOpenPin(seen.id) },
+                                            ) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .aspectRatio(0.78f)
+                                                            .clip(RoundedCornerShape(PebbleDim.card))
+                                                            .background(pebble.panel),
+                                                ) {
+                                                    if (seen.imageUrl.isNotBlank()) {
+                                                        AsyncImage(
+                                                            model = seen.imageUrl,
+                                                            contentDescription = seen.title,
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = seen.title.ifBlank { "Pin" },
+                                                    style = PebbleType.caption,
+                                                    color = pebble.ink,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                item { Spacer(Modifier.height(8.dp)) }
+                            }
                             item {
                                 PebbleSectionLabel(
                                     text = "Recent searches",

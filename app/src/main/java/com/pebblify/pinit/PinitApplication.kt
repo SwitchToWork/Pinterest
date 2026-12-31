@@ -77,6 +77,34 @@ class PinitGraph(context: Context) {
         prefs.edit().remove(KEY_RECENT).apply()
     }
 
+    /** The pins this device has opened, newest first — Pinterest's "Recently viewed". */
+    fun recentPins(): List<RecentPin> =
+        prefs
+            .getString(KEY_RECENT_PINS, "")
+            .orEmpty()
+            .split("\n")
+            .filter { it.isNotBlank() }
+            .mapNotNull { line ->
+                val parts = line.split("\t")
+                if (parts.size < 3) null else RecentPin(parts[0], parts[1], parts[2])
+            }
+
+    fun addRecentPin(pin: Pin) {
+        if (pin.id.isBlank()) return
+        val clean = RecentPin(pin.id, pin.imageUrl, pin.title.ifBlank { pin.description }).let {
+            RecentPin(it.id, it.imageUrl.replace("\t", " ").replace("\n", " "), it.title.replace("\t", " ").replace("\n", " "))
+        }
+        val next = (listOf(clean) + recentPins().filter { it.id != clean.id }).take(30)
+        prefs
+            .edit()
+            .putString(KEY_RECENT_PINS, next.joinToString("\n") { "${it.id}\t${it.imageUrl}\t${it.title}" })
+            .apply()
+    }
+
+    fun clearRecentPins() {
+        prefs.edit().remove(KEY_RECENT_PINS).apply()
+    }
+
     fun setTheme(mode: ThemeMode) {
         themeMode = mode
         prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -115,6 +143,7 @@ class PinitGraph(context: Context) {
         const val KEY_PIN_VIEW = "pin_view"
         const val KEY_ANIM_SPEED = "anim_speed"
         const val KEY_GUEST = "guest"
+        const val KEY_RECENT_PINS = "recent_pins"
         const val KEY_RECENT = "recent_searches"
     }
 }
@@ -156,3 +185,6 @@ class PinitApplication : Application(), SingletonImageLoader.Factory {
             .crossfade(true)
             .build()
 }
+
+/** One pin the device has opened: enough to draw its tile and open it again. */
+data class RecentPin(val id: String, val imageUrl: String, val title: String)
