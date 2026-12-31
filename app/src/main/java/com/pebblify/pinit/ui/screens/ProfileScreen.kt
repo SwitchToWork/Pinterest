@@ -337,6 +337,7 @@ private fun ProfileBoards(
     onOpenSaved: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenPeople: (Boolean) -> Unit = {},
+    onOpenEditProfile: () -> Unit = {},
 ) {
     // Staggered, not a fixed grid: the account's pins are all different heights, and a fixed row
     // would leave a hole under every short one.
