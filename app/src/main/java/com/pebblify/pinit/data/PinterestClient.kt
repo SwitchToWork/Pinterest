@@ -361,12 +361,12 @@ class PinterestClient(private val session: PinitSession) {
         return Page(pinsFrom(response["data"]), response.bookmark())
     }
 
-    suspend fun createBoard(name: String, description: String = ""): Board {
+    suspend fun createBoard(name: String, description: String = "", isPrivate: Boolean = false): Board {
         val options =
             buildJsonObject {
                 put("name", name)
                 put("description", description)
-                put("privacy", "public")
+                put("privacy", if (isPrivate) "private" else "public")
                 put("collab_board_email", true)
                 put("aux_data", buildJsonObject { put("source", "board_picker") })
             }

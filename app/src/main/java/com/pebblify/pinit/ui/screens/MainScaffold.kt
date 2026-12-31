@@ -44,6 +44,9 @@ import com.pebblify.pinit.ui.pebble.rememberPebbleBackdrop
 @Composable
 fun MainScaffold(graph: PinitGraph, navController: NavController) {
     var tab by rememberSaveable { mutableStateOf(0) }
+    // The plus tab does not switch pages: it opens Pinterest's "Start creating now" sheet over
+    // whatever is on screen, and the chosen option opens its own screen.
+    var showCreate by remember { mutableStateOf(false) }
     var searchSeed by rememberSaveable { mutableStateOf("") }
     val tabs =
         remember {
@@ -109,13 +112,17 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
         }
     }
 
+    val chooseTab: (Int) -> Unit = { index ->
+        if (index == 2) showCreate = true else tab = index
+    }
+
     PebblePage {
         if (wide) {
             Row(modifier = Modifier.fillMaxSize()) {
                 PebbleNavRail(
                     items = tabs,
                     selectedIndex = tab,
-                    onSelect = { tab = it },
+                    onSelect = chooseTab,
                     labels = graph.navLabels,
                 )
                 Box(modifier = Modifier.weight(1f).fillMaxHeight().pebbleBackdropSource(backdrop)) {
@@ -136,7 +143,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                         PebbleFloatingNavBar(
                             items = tabs,
                             selectedIndex = tab,
-                            onSelect = { tab = it },
+                            onSelect = chooseTab,
                             backdrop = backdrop,
                             labels = graph.navLabels,
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -146,7 +153,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                         PebblifyNavBar(
                             items = tabs,
                             selectedIndex = tab,
-                            onSelect = { tab = it },
+                            onSelect = chooseTab,
                             backdrop = backdrop,
                             labels = graph.navLabels,
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -156,7 +163,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                         PebbleNavBar(
                             items = tabs,
                             selectedIndex = tab,
-                            onSelect = { tab = it },
+                            onSelect = chooseTab,
                             backdrop = backdrop,
                             labels = graph.navLabels,
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -165,6 +172,24 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 }
             }
         }
+    }
+
+    if (showCreate) {
+        CreateSheet(
+            onDismiss = { showCreate = false },
+            onPin = {
+                showCreate = false
+                tab = 2
+            },
+            onCollage = {
+                showCreate = false
+                navController.navigate(Routes.COLLAGE)
+            },
+            onBoard = {
+                showCreate = false
+                navController.navigate(Routes.CREATE_BOARD)
+            },
+        )
     }
 }
 

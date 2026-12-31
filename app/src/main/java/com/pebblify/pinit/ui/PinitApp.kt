@@ -35,6 +35,8 @@ import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
 import com.pebblify.pinit.ui.screens.AppearanceScreen
 import com.pebblify.pinit.ui.screens.AppIconScreen
+import com.pebblify.pinit.ui.screens.CollageScreen
+import com.pebblify.pinit.ui.screens.CreateBoardScreen
 import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.PeopleScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
@@ -69,6 +71,8 @@ object Routes {
     const val DIAGNOSTICS = "diagnostics"
     const val SHAPES = "shapes"
     const val APP_ICON = "app-icon"
+    const val COLLAGE = "collage"
+    const val CREATE_BOARD = "create-board"
 
     fun people(username: String, followers: Boolean): String = "people/$username/${if (followers) 1 else 0}"
 
@@ -228,6 +232,12 @@ fun PinitApp() {
                 composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SHAPES) { ShapesScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.APP_ICON) { AppIconScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.COLLAGE) {
+                    CollageScreen(graph = graph, onBack = { navController.popBackStack() })
+                }
+                composable(Routes.CREATE_BOARD) {
+                    CreateBoardScreen(graph = graph, onBack = { navController.popBackStack() })
+                }
                 composable("people/{username}/{followers}") { entry ->
                     val username = entry.arguments?.getString("username").orEmpty()
                     val followers = entry.arguments?.getString("followers") == "1"
