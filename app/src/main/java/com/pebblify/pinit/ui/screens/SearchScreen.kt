@@ -306,6 +306,16 @@ fun SearchScreen(
                 else -> PeopleResults(userState, onOpenUser, scope)
             }
         }
+
+        // The search field sits at the foot of the page, in thumb reach, above the navigation
+        // bar — the way PebbleTube's search does it.
+        PebbleSearchField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp + LocalNavClearance.current),
+            placeholder = "Search pins, boards, people",
+            onSubmit = { submit() },
+        )
     }
 }
 
@@ -372,16 +382,6 @@ private fun PeopleResults(state: FeedState<User>, onOpenUser: (User) -> Unit, sc
                 item { FeedFooter(state = state, scope = scope) }
             }
         }
-
-        // The search field sits at the foot of the page, in thumb reach, above the navigation
-        // bar — the way PebbleTube's search does it.
-        PebbleSearchField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp + LocalNavClearance.current),
-            placeholder = "Search pins, boards, people",
-            onSubmit = { submit() },
-        )
     }
 }
 
