@@ -385,9 +385,13 @@ fun PebblePill(
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        // Centred, so a pill given a weight (a row of equal pills) keeps its content in the middle.
+        horizontalArrangement = Arrangement.Center,
     ) {
-        if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
+        if (icon != null) {
+            Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(7.dp))
+        }
         Text(text, style = PebbleType.pill, color = fg, maxLines = 1)
     }
 }

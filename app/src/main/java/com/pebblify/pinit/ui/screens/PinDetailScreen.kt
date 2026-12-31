@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -84,7 +86,7 @@ import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** The pin closeup: the picture, who pinned it, comments, save, and more like this. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PinDetailScreen(
     graph: PinitGraph,
@@ -266,19 +268,23 @@ fun PinDetailScreen(
                                 )
                                 if (!loaded.link.isNullOrBlank()) {
                                     Spacer(Modifier.width(10.dp))
-                                    PebblePill(
+                                    // The same height and shape as Save — a tonal action beside it.
+                                    PebbleActionButton(
                                         text = "Visit link",
+                                        leading = PebblifyIcons.ArrowOutward,
+                                        tonal = true,
                                         onClick = { uriHandler.openUri(loaded.link) },
-                                        icon = PebblifyIcons.ArrowOutward,
                                     )
                                 }
                             }
                             Spacer(Modifier.height(10.dp))
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
+                                // One pill for each action, so Like, Share and Download read as one
+                                // set instead of a pill beside two bare circles.
                                 PebblePill(
                                     text = if (liked) "Liked" else "Like",
                                     selected = liked,
@@ -296,9 +302,9 @@ fun PinDetailScreen(
                                         }
                                     },
                                 )
-                                PebbleRoundButton(
+                                PebblePill(
+                                    text = "Share",
                                     icon = PebblifyIcons.Share,
-                                    description = "Share",
                                     onClick = {
                                         val send =
                                             Intent(Intent.ACTION_SEND).apply {
@@ -308,17 +314,17 @@ fun PinDetailScreen(
                                         context.startActivity(Intent.createChooser(send, "Share pin"))
                                     },
                                 )
-                                PebbleRoundButton(
+                                PebblePill(
+                                    text = "Download",
                                     icon = PebblifyIcons.Download,
-                                    description = "Save to device",
                                     onClick = {
                                         if (loaded.slides().size > 1) showSlides = true else showDownload = true
                                     },
                                 )
                                 if (loaded.pinnerUsername == graph.session.username) {
-                                    PebbleRoundButton(
+                                    PebblePill(
+                                        text = "Delete",
                                         icon = PebblifyIcons.Trash,
-                                        description = "Delete pin",
                                         onClick = {
                                             if (!deleting) {
                                                 deleting = true

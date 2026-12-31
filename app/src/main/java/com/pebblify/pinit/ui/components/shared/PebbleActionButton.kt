@@ -35,6 +35,8 @@ fun PebbleActionButton(
     leading: ImageVector? = null,
     trailing: ImageVector? = null,
     progress: (() -> Float)? = null,
+    /** A second, quieter action beside a filled one: the same height and shape, tonal colours. */
+    tonal: Boolean = false,
 ) {
     val height = ButtonDefaults.MediumContainerHeight
     val shapes = ButtonDefaults.shapesFor(height)
@@ -46,6 +48,8 @@ fun PebbleActionButton(
         colors =
             if (progress != null) {
                 ButtonDefaults.filledTonalButtonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
+            } else if (tonal) {
+                ButtonDefaults.filledTonalButtonColors()
             } else {
                 ButtonDefaults.buttonColors()
             },
