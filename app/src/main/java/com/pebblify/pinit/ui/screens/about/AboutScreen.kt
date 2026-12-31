@@ -1,5 +1,11 @@
 package com.pebblify.pinit.ui.screens.about
 
+import androidx.compose.ui.graphics.Color
+import com.pebblify.pinit.ui.AppIcons
+import com.pebblify.pinit.platform.AppIconController
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +71,10 @@ fun AboutScreen(
     onOpenDiagnostics: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val hall = remember { HallOfFame(context.applicationContext) }
+    var adminSignIn by remember { mutableStateOf(false) }
+    var toast by remember { mutableStateOf<String?>(null) }
     val channel by produceState<TelegramChannel?>(initialValue = TelegramChannelCache.last) {
         val fresh = fetchTelegramChannel(TELEGRAM_CHANNEL)
         if (fresh != null) TelegramChannelCache.last = fresh
@@ -85,18 +95,25 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // The icon the phone is actually wearing: the style chosen in Settings -> App icon.
+                val iconController = remember { AppIconController(context) }
+                val chosen =
+                    remember(iconController.activeSuffix()) {
+                        AppIcons.ALL.firstOrNull { it.suffix == iconController.activeSuffix() } ?: AppIcons.ALL.first()
+                    }
                 Box(
                     modifier =
                         Modifier
                             .size(84.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(pebble.soft),
+                            .background(colorResource(chosen.colorRes)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                    Icon(
+                        imageVector = PebblifyIcons.BookmarkHeart,
                         contentDescription = "Pinit",
-                        modifier = Modifier.size(84.dp),
+                        tint = if (chosen.darkGlyph) Color(0xFF1D2A17) else Color.White,
+                        modifier = Modifier.size(44.dp),
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -105,6 +122,12 @@ fun AboutScreen(
                     text = "Version ${BuildConfig.VERSION_NAME}",
                     style = PebbleType.caption,
                     color = pebble.muted,
+                    modifier = Modifier.clickable {
+                        // Seven taps open the Hall of Fame editor, the way PebbleTube's does; before
+                        // that the line says how many are left.
+                        val answer = hall.versionTap()
+                        if (answer == "login") adminSignIn = true else if (answer != null) toast = answer
+                    },
                 )
             }
 
@@ -145,35 +168,34 @@ fun AboutScreen(
                         modifier = Modifier.size(48.dp).clip(CircleShape).background(pebble.soft),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val photo = channel?.photoUrl
-                        if (photo != null) {
-                            AsyncImage(
-                                model = photo,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(48.dp).clip(CircleShape),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = PebblifyIcons.Person,
-                                contentDescription = null,
-                                tint = pebble.accentDeep,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
+                        // The creator's own portrait, the same one PebbleTube's About page carries.
+                        androidx.compose.foundation.Image(
+                            painter = painterResource(R.drawable.dev_avatar),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(48.dp).clip(CircleShape),
+                        )
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Creator", style = PebbleType.caption, color = pebble.muted)
                         Text(text = "BonkerUnkil (Bonki)", style = PebbleType.row, color = pebble.ink)
                         Text(
-                            text =
-                                "Built by BonkerUnkil (Bonki), owned by MockUpToAlive. One person, writing it " +
-                                    "in the open and answering in the channel above.",
+                            text = "Age 20 · Prompt Engineering · Android Debugging · UI/UX Designer",
                             style = PebbleType.body,
                             color = pebble.muted,
                         )
                     }
                 }
+            }
+
+            if (toast != null) {
+                Text(
+                    text = toast.orEmpty(),
+                    style = PebbleType.caption,
+                    color = pebble.accentDeep,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
 
             PebbleSectionLabel(text = "Pages", modifier = Modifier.padding(top = 14.dp))
@@ -250,6 +272,13 @@ fun AboutScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (adminSignIn) {
+        SignInDialog(
+            onDismiss = { adminSignIn = false },
+            onSignIn = { user, pass -> if (hall.signIn(user, pass)) adminSignIn = false },
+        )
     }
 }
 

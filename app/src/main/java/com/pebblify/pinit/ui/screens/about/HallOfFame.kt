@@ -15,7 +15,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Hall of Fame: the people who helped build PebbleTube.
+ * Hall of Fame: the people who helped build Pinit.
  *
  * Ported from the browser app's `HallOfFame.kt`, which is itself a port of PackageMe's sync.
  *
@@ -36,20 +36,20 @@ class HallOfFame(private val context: Context) {
         const val BASE = "https://ntfy.sh/"
 
         /**
-         * The shared channel. This one is PebbleTube's own — the browser app has a different topic,
-         * and publishing to that would put both apps' lists in one place.
+         * The shared channel, Pinit's own: a list of its own, so nothing written for PebbleTube or
+         * the browser app shows up here.
          */
-        const val TOPIC = "pebbletube_hof_7c41b8e2a9"
+        const val TOPIC = "pinit_hof_3f9a6d1c54"
 
         /**
          * Where the list really lives: a plain key-value URL that keeps what is written to it.
          * No account and no key — anyone who knows the path can read and write it, the same trust
          * the ntfy topic has, except nothing expires. ntfy stays as the fallback.
          */
-        const val STORE = "https://mantledb.sh/v2/pebbletube-hof-7c41b8e2a9/list"
+        const val STORE = "https://mantledb.sh/v2/pinit-hof-3f9a6d1c54/list"
 
         /**
-         * The editor's sign-in, the same pair the browser app uses.
+         * The editor's sign-in, the same pair PebbleTube uses.
          *
          * Checked on the phone, so it keeps casual users out of the editor — it is not a secret, and
          * it is in a public repository. The list itself is protected only by [TOPIC] being unlisted.
@@ -63,7 +63,7 @@ class HallOfFame(private val context: Context) {
         private const val MAX_BYTES = 3900
     }
 
-    private val prefs = context.getSharedPreferences("pebbletube_hof", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("pinit_hof", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
     private val dir = File(context.filesDir, "hof").apply { mkdirs() }
 
@@ -85,7 +85,7 @@ class HallOfFame(private val context: Context) {
             JSONObject()
                 .put("login", "SwitchToWork")
                 .put("name", "")
-                .put("helped", "Built PebbleTube and the design language it uses."),
+                .put("helped", "Built Pinit and the design language it uses."),
         )
 
     private fun loadCached(): List<JSONObject> =

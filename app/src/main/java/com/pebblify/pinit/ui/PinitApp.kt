@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import com.pebblify.pinit.ui.pebble.PebblePage
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -179,6 +180,7 @@ fun PinitApp() {
                 },
             ) {
                 composable(Routes.LOGIN) {
+                    PebblePage {
                     LoginScreen(
                         graph = graph,
                         onSignedIn = {
@@ -196,11 +198,17 @@ fun PinitApp() {
                             }
                         },
                     )
+                
+                    }
                 }
                 composable(Routes.MAIN) {
+                    PebblePage {
                     MainScaffold(graph = graph, navController = navController)
+                
+                    }
                 }
                 composable("pin/{pinId}") { entry ->
+                    PebblePage {
                     val pinId = entry.arguments?.getString("pinId").orEmpty()
                     PinDetailScreen(
                         graph = graph,
@@ -209,8 +217,11 @@ fun PinitApp() {
                         onOpenPin = { navController.navigate(Routes.pin(it)) },
                         onOpenUser = { navController.navigate(Routes.user(it)) },
                     )
+                
+                    }
                 }
                 composable("board/{username}/{slug}") { entry ->
+                    PebblePage {
                     val username = entry.arguments?.getString("username").orEmpty()
                     val slug = entry.arguments?.getString("slug").orEmpty()
                     BoardScreen(
@@ -220,8 +231,11 @@ fun PinitApp() {
                         onBack = { navController.popBackStack() },
                         onOpenPin = { navController.navigate(Routes.pin(it)) },
                     )
+                
+                    }
                 }
                 composable("user/{username}") { entry ->
+                    PebblePage {
                     val username = entry.arguments?.getString("username").orEmpty()
                     UserScreen(
                         graph = graph,
@@ -230,8 +244,11 @@ fun PinitApp() {
                         onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
                         onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                     )
+                
+                    }
                 }
                 composable(Routes.SAVED) {
+                    PebblePage {
                     if (!graph.loggedIn) {
                         SignInPrompt(
                             title = "Saved",
@@ -245,16 +262,25 @@ fun PinitApp() {
                         onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
                         onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                     )
+                
+                    }
                 }
-                composable(Routes.DOWNLOADS) { DownloadsScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.DOWNLOADS) {
+                    PebblePage { DownloadsScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
                 composable(Routes.APPEARANCE) {
+                    PebblePage {
                     AppearanceScreen(
                         graph = graph,
                         onBack = { navController.popBackStack() },
                         onOpenShapes = { navController.navigate(Routes.SHAPES) },
                     )
+                
+                    }
                 }
                 composable(Routes.ABOUT) {
+                    PebblePage {
                     AboutScreen(
                         onBack = { navController.popBackStack() },
                         onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
@@ -263,23 +289,53 @@ fun PinitApp() {
                         onOpenUpdate = { navController.navigate(Routes.UPDATE) },
                         onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                     )
+                
+                    }
                 }
-                composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.HALL_OF_FAME) { HallOfFameScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.FEATURE_REQUESTS) { FeatureRequestsScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.SHAPES) { ShapesScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.APP_ICON) { AppIconScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.WHATS_NEW) {
+                    PebblePage { WhatsNewScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
+                composable(Routes.HALL_OF_FAME) {
+                    PebblePage { HallOfFameScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
+                composable(Routes.FEATURE_REQUESTS) {
+                    PebblePage { FeatureRequestsScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
+                composable(Routes.UPDATE) {
+                    PebblePage { UpdateScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
+                composable(Routes.SHAPES) {
+                    PebblePage { ShapesScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
+                composable(Routes.APP_ICON) {
+                    PebblePage { AppIconScreen(onBack = { navController.popBackStack() }) 
+                    }
+                }
                 composable(Routes.EDIT_PROFILE) {
+                    PebblePage {
                     EditProfileScreen(graph = graph, onBack = { navController.popBackStack() })
+                
+                    }
                 }
                 composable(Routes.COLLAGE) {
+                    PebblePage {
                     CollageScreen(graph = graph, onBack = { navController.popBackStack() })
+                
+                    }
                 }
                 composable(Routes.CREATE_BOARD) {
+                    PebblePage {
                     CreateBoardScreen(graph = graph, onBack = { navController.popBackStack() })
+                
+                    }
                 }
                 composable("people/{username}/{followers}") { entry ->
+                    PebblePage {
                     val username = entry.arguments?.getString("username").orEmpty()
                     val followers = entry.arguments?.getString("followers") == "1"
                     PeopleScreen(
@@ -289,11 +345,17 @@ fun PinitApp() {
                         onBack = { navController.popBackStack() },
                         onOpenUser = { navController.navigate(Routes.user(it)) },
                     )
+                
+                    }
                 }
                 composable(Routes.DIAGNOSTICS) {
+                    PebblePage {
                     DiagnosticsScreen(graph = graph, onBack = { navController.popBackStack() })
+                
+                    }
                 }
                 composable(Routes.SETTINGS) {
+                    PebblePage {
                     SettingsScreen(
                         graph = graph,
                         onBack = { navController.popBackStack() },
@@ -307,6 +369,8 @@ fun PinitApp() {
                             }
                         },
                     )
+                
+                    }
                 }
             }
         }
