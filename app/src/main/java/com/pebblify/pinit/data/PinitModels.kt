@@ -31,6 +31,8 @@ data class Pin(
     val isVideo: Boolean,
     val liked: Boolean = false,
     val reactions: Int = 0,
+    val videoUrl: String? = null,
+    val hlsUrl: String? = null,
 ) {
     /** Width over height, clamped so a broken image cannot collapse a card. */
     val ratio: Float
@@ -123,6 +125,8 @@ fun parsePin(o: JsonObject): Pin? {
         comments = comments,
         aggregatedPinId = aggregated?.str("id"),
         isVideo = o.bool("is_video") == true || o["videos"] != null,
+        videoUrl = videoUrls(o).first,
+        hlsUrl = videoUrls(o).second,
         liked = (o.int("reaction_by_me") ?: 0) > 0,
         reactions = o.int("total_reaction_count") ?: reactionTotal(o),
     )
@@ -198,6 +202,27 @@ internal fun usersFrom(data: JsonElement?): List<User> =
         is JsonObject -> data.arr("results")?.mapNotNull { (it as? JsonObject)?.let(::parseUser) }.orEmpty()
         else -> emptyList()
     }
+
+/** The direct MP4 of a video pin, when Pinterest offers one, and its HLS playlist as a fallback. */
+private fun videoUrls(o: JsonObject): Pair<String?, String?> {
+    val list = o.obj("videos")?.obj("video_list") ?: return null to null
+    var mp4: String? = null
+    for (key in listOf("V_720P", "V_540P", "V_480P", "V_EXP7", "V_EXP6", "V_EXP5", "V_EXP4", "V_EXP3")) {
+        list.obj(key)?.str("url")?.takeIf { it.isNotBlank() }?.let { mp4 = it; break }
+    }
+    var hls: String? = null
+    for (key in listOf("V_HLSV4", "V_HLSV3_MOBILE", "V_HLSV3_WEB")) {
+        list.obj(key)?.str("url")?.takeIf { it.isNotBlank() }?.let { hls = it; break }
+    }
+    if (hls == null) {
+        for ((key, value) in list) {
+            if (key.contains("HLS")) {
+                (value as? JsonObject)?.str("url")?.takeIf { it.isNotBlank() }?.let { hls = it; break }
+            }
+        }
+    }
+    return mp4 to hls
+}
 
 /** The sum of every reaction type Pinterest counts on a pin. */
 private fun reactionTotal(o: JsonObject): Int {

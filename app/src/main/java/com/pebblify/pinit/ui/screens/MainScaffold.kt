@@ -81,6 +81,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                             onOpenSaved = { navController.navigate(Routes.SAVED) },
+                            onOpenDownloads = { navController.navigate(Routes.DOWNLOADS) },
                         )
                     }
                 }

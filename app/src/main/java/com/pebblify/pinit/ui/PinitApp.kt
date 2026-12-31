@@ -27,6 +27,7 @@ import com.pebblify.pinit.ui.screens.BoardScreen
 import com.pebblify.pinit.ui.screens.LoginScreen
 import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
+import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
 import com.pebblify.pinit.ui.screens.about.AboutScreen
 import com.pebblify.pinit.ui.screens.about.FeatureRequestsScreen
@@ -46,6 +47,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val SAVED = "saved"
     const val ABOUT = "about"
+    const val DOWNLOADS = "downloads"
     const val WHATS_NEW = "whats_new"
     const val HALL_OF_FAME = "hall_of_fame"
     const val FEATURE_REQUESTS = "feature_requests"
@@ -148,6 +150,7 @@ fun PinitApp() {
                         onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                     )
                 }
+                composable(Routes.DOWNLOADS) { DownloadsScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.ABOUT) {
                     AboutScreen(
                         onBack = { navController.popBackStack() },

@@ -59,6 +59,7 @@ fun ProfileScreen(
     onOpenPin: (Pin) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenDownloads: () -> Unit = {},
 ) {
     var user by remember { mutableStateOf<User?>(null) }
     var boards by remember { mutableStateOf(listOf<Board>()) }
@@ -105,6 +106,7 @@ fun ProfileScreen(
                         boards = boards,
                         onOpenBoard = onOpenBoard,
                         onOpenSaved = onOpenSaved,
+                        onOpenDownloads = onOpenDownloads,
                     )
                 }
             }
@@ -265,6 +267,7 @@ private fun ProfileBoards(
     boards: List<Board>,
     onOpenBoard: (Board) -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenDownloads: () -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -281,6 +284,15 @@ private fun ProfileBoards(
                 icon = PebblifyIcons.Bookmark,
                 chevron = true,
                 onClick = onOpenSaved,
+            )
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            PebbleNavRow(
+                title = "Downloads",
+                subtitle = "Photos and videos saved to this phone",
+                icon = PebblifyIcons.Download,
+                chevron = true,
+                onClick = onOpenDownloads,
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {

@@ -45,7 +45,7 @@ import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.data.Comment
 import com.pebblify.pinit.data.Pin
-import com.pebblify.pinit.data.savePinImage
+import com.pebblify.pinit.data.downloadPin
 import com.pebblify.pinit.ui.components.Avatar
 import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
@@ -233,16 +233,11 @@ fun PinDetailScreen(
                                 )
                                 PebbleRoundButton(
                                     icon = PebblifyIcons.Download,
-                                    description = "Download image",
+                                    description = "Save to device",
                                     onClick = {
                                         scope.launch {
-                                            val saved = savePinImage(context, loaded.originalUrl)
-                                            Toast
-                                                .makeText(
-                                                    context,
-                                                    if (saved) "Saved to Pictures/Pinit" else "Could not save the image",
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
+                                            val outcome = downloadPin(context, loaded)
+                                            Toast.makeText(context, outcome.message, Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                 )
