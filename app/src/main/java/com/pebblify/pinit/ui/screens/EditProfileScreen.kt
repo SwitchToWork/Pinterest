@@ -1,5 +1,11 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.width
+import com.pebblify.pinit.ui.pebble.PebblePill
+import com.pebblify.pinit.ui.components.Avatar
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +62,9 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
     var location by remember { mutableStateOf("") }
     var website by remember { mutableStateOf("") }
     var exclude by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var photoBusy by remember { mutableStateOf(false) }
+    var avatar by remember { mutableStateOf(graph.session.avatarUrl) }
 
     suspend fun load() {
         loading = true
@@ -70,6 +79,7 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
             location = loaded.location
             website = loaded.website
             exclude = loaded.excludeFromSearch
+            email = loaded.email
         } catch (e: Exception) {
             error = e.message ?: "Could not load your account settings"
         }
@@ -77,6 +87,34 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { load() }
+
+    // The phone's photo picker, for the profile picture: it is uploaded straight away.
+    val pickPhoto =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null && !photoBusy) {
+                photoBusy = true
+                error = null
+                scope.launch {
+                    try {
+                        val bytes =
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("Could not read that photo")
+                        val saved = graph.client.uploadProfilePhoto(bytes)
+                        settings = saved
+                        // The new picture's own address comes back on the profile, not the upload.
+                        val me = runCatching { graph.client.me() }.getOrNull()
+                        if (me != null) {
+                            avatar = me.avatar ?: avatar
+                            graph.session.saveProfile(me.username, me.fullName, me.avatar.orEmpty())
+                        }
+                        Toast.makeText(context, "Profile photo changed", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        error = e.message ?: "Could not change the photo"
+                    }
+                    photoBusy = false
+                }
+            }
+        }
 
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopBar(title = "Edit profile", onBack = onBack)
@@ -99,6 +137,32 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                             modifier = Modifier.padding(vertical = 6.dp),
                         )
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(url = avatar, name = firstName.ifBlank { username }, size = 64.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "Profile photo", style = PebbleType.row, color = pebble.ink)
+                            Text(
+                                text = if (photoBusy) "Uploading…" else "A photo of you, shown on your profile",
+                                style = PebbleType.caption,
+                                color = pebble.muted,
+                            )
+                        }
+                        PebblePill(
+                            text = if (photoBusy) "Wait…" else "Change",
+                            onClick = {
+                                if (!photoBusy) {
+                                    pickPhoto.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
                     CreateField(
                         label = "First name",
                         value = firstName,
@@ -147,6 +211,14 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                         placeholder = "https://…",
                         singleLine = true,
                     )
+                    Spacer(Modifier.height(10.dp))
+                    CreateField(
+                        label = "Email",
+                        value = email,
+                        onValueChange = { email = it },
+                        placeholder = "you@example.com",
+                        singleLine = true,
+                    )
                     Spacer(Modifier.height(14.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -181,6 +253,7 @@ fun EditProfileScreen(graph: PinitGraph, onBack: () -> Unit) {
                                             location = location.trim(),
                                             website = website.trim(),
                                             excludeFromSearch = exclude,
+                                            email = email.trim().takeIf { it.isNotBlank() && it != settings?.email },
                                         )
                                     settings = saved
                                     graph.session.saveProfile(saved.username, saved.fullName, graph.session.avatarUrl.orEmpty())

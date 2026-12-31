@@ -420,6 +420,8 @@ class PinterestClient(private val session: PinitSession) {
         location: String? = null,
         website: String? = null,
         excludeFromSearch: Boolean? = null,
+        email: String? = null,
+        profileImageUrl: String? = null,
     ): UserSettings {
         val options =
             buildJsonObject {
@@ -430,6 +432,8 @@ class PinterestClient(private val session: PinitSession) {
                 if (location != null) put("location", location)
                 if (website != null) put("website_url", website)
                 if (excludeFromSearch != null) put("exclude_from_search", excludeFromSearch)
+                if (email != null) put("email", email)
+                if (profileImageUrl != null) put("profile_image_url", profileImageUrl)
             }
         val response = resource("UserSettingsResource", "update", options, "/settings/profile/", post = true)
         val data = response["data"] as? JsonObject
@@ -670,6 +674,26 @@ class PinterestClient(private val session: PinitSession) {
                 if (!sectionId.isNullOrBlank()) put("section", sectionId)
             }
         resource("PinResource", "create", options, "/pin-creation-tool/", post = true)
+    }
+
+    /**
+     * Changes the profile picture: the photo is uploaded the way a pin's picture is, and the URL
+     * its signature stands for is set as `profile_image_url` — php-pinterest-bot's own "change
+     * avatar" call.
+     */
+    suspend fun uploadProfilePhoto(bytes: ByteArray, mimeType: String = "image/jpeg"): UserSettings {
+        val (_, signature) = uploadImage(bytes, mimeType)
+        return updateProfile(profileImageUrl = imageUrlFromSignature(signature))
+    }
+
+    /** The i.pinimg.com URL a signature stands for: `ab/cd/ef/abcdef….jpg`. */
+    fun imageUrlFromSignature(signature: String): String {
+        val s = signature.trim()
+        return if (s.length >= 6) {
+            "https://i.pinimg.com/originals/${s.substring(0, 2)}/${s.substring(2, 4)}/${s.substring(4, 6)}/$s.jpg"
+        } else {
+            "https://i.pinimg.com/originals/$s.jpg"
+        }
     }
 
     suspend fun updateBoard(
