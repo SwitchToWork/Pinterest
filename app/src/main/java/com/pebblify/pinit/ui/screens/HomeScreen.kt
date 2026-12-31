@@ -1,5 +1,8 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.HomeFeedCache
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,9 +63,18 @@ fun HomeScreen(
     onSearchTopic: (String) -> Unit,
     onOpenActivity: () -> Unit = {},
 ) {
-    val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.homeFeed(bookmark) } }
+    // The feed lives in HomeFeedCache, not in this composable: pushing a pin and coming back
+    // must land on the same pins in the same place, not on a freshly fetched, reordered feed.
+    val state =
+        remember {
+            HomeFeedCache.state
+                ?: FeedState<Pin>({ it.id }) { bookmark -> graph.client.homeFeed(bookmark) }
+                    .also { HomeFeedCache.state = it }
+        }
     val scope = rememberCoroutineScope()
-    var topic by rememberSaveable { mutableStateOf(0) }
+    val freshGridState = rememberLazyStaggeredGridState()
+    val gridState = remember { HomeFeedCache.scroll ?: freshGridState.also { HomeFeedCache.scroll = it } }
+    var topic by remember { mutableIntStateOf(HomeFeedCache.topic) }
 
     LaunchedEffect(Unit) {
         if (!state.started) state.refresh()
@@ -112,6 +124,7 @@ fun HomeScreen(
                             selected = topic == index,
                             onClick = {
                                 topic = index
+                                HomeFeedCache.topic = index
                                 if (index > 0) onSearchTopic(label)
                             },
                         )
@@ -155,6 +168,7 @@ fun HomeScreen(
                                 bottom = 8.dp + LocalNavClearance.current,
                             ),
                         footer = { FeedFooter(state = state, scope = scope) },
+                        state = gridState,
                     )
                 }
             }

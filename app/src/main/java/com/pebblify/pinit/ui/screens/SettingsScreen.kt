@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.HomeFeedCache
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,6 +94,8 @@ fun SettingsScreen(
                 onClick = {
                     graph.session.signOut()
                     graph.loggedIn = false
+                    // The next account starts on its own feed, not this one.
+                    HomeFeedCache.clear()
                     onSignedOut()
                 },
             ),
