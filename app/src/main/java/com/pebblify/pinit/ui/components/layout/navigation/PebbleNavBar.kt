@@ -96,7 +96,7 @@ fun PebbleNavBar(
                 .pebbleGlass(
                     backdrop = backdrop,
                     shape = shape,
-                    tint = glassTint(pal),
+                    tint = glassTint(pal).copy(alpha = 0.88f),
                     border = Color.Transparent,
                     frozen = glassFrozen,
                 ).padding(horizontal = 6.dp),
@@ -249,7 +249,7 @@ fun PebbleFloatingNavBar(
                 .pebbleGlass(
                     backdrop = backdrop,
                     shape = shape,
-                    tint = glassTint(pal),
+                    tint = glassTint(pal).copy(alpha = 0.88f),
                     border = pal.hair.copy(alpha = 0.9f),
                 ).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

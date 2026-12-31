@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,10 +72,12 @@ fun CreateSheet(
                 )
                 Text(
                     text = "Start creating now",
-                    modifier = Modifier.weight(1f),
-                    style = PebbleType.title,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    style = PebbleType.sheetTitle,
                     color = pebble.ink,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.size(40.dp))
             }
