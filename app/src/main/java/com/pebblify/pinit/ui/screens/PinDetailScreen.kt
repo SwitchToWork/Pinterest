@@ -99,6 +99,7 @@ fun PinDetailScreen(
     var sending by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
     var showDownload by remember { mutableStateOf(false) }
+    var showEdit by remember { mutableStateOf(false) }
     var liked by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -344,7 +345,22 @@ fun PinDetailScreen(
                                 )
                             }
                         } else {
-                            items(comments, key = { it.id }) { comment -> CommentRow(comment) }
+                            items(comments, key = { it.id }) { comment ->
+                                CommentRow(
+                                    comment = comment,
+                                    onDelete =
+                                        if (comment.username == graph.session.username) {
+                                            {
+                                                scope.launch {
+                                                    runCatching { graph.client.deleteComment(loaded.id, comment.id) }
+                                                    comments = comments.filterNot { it.id == comment.id }
+                                                }
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                )
+                            }
                         }
 
                         item {
@@ -428,6 +444,18 @@ fun PinDetailScreen(
         }
     }
 
+    if (showEdit && pin != null) {
+        EditPinSheet(
+            pin = pin!!,
+            graph = graph,
+            onDismiss = { showEdit = false },
+            onSaved = {
+                showEdit = false
+                reload += 1
+            },
+        )
+    }
+
     if (showMenu && pin != null) {
         PinMenuSheet(
             pin = pin!!,
@@ -452,6 +480,10 @@ fun PinDetailScreen(
                 showMenu = false
                 clipboard.setText(AnnotatedString(pin!!.webUrl))
                 Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show()
+            },
+            onEdit = {
+                showMenu = false
+                showEdit = true
             },
             onDownload = {
                 showMenu = false
@@ -507,7 +539,7 @@ fun PinDetailScreen(
 }
 
 @Composable
-private fun CommentRow(comment: Comment) {
+private fun CommentRow(comment: Comment, onDelete: (() -> Unit)? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,
@@ -521,6 +553,15 @@ private fun CommentRow(comment: Comment) {
                 color = pebble.ink,
             )
             Text(text = comment.text, style = PebbleType.body, color = pebble.ink)
+        }
+        if (onDelete != null) {
+            PebbleRoundButton(
+                icon = PebblifyIcons.Trash,
+                description = "Delete comment",
+                size = 32.dp,
+                iconSize = 15.dp,
+                onClick = onDelete,
+            )
         }
     }
 }
@@ -687,6 +728,101 @@ private fun DownloadSheet(
  * The pin's own menu, the one behind the three dots (and the pinner row's chevron) in Pinterest:
  * see more / see less, follow, copy link, download the image, report, and delete your own pin.
  */
+/** Pinterest's Edit pin: the pin's title, description and link, saved with PinResource/update. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditPinSheet(
+    pin: Pin,
+    graph: PinitGraph,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var title by remember { mutableStateOf(pin.title) }
+    var description by remember { mutableStateOf(pin.description) }
+    var link by remember { mutableStateOf(pin.link.orEmpty()) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = pebble.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = null,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+        ) {
+            PebbleSheetHeader(title = "Edit pin", onClose = onDismiss)
+            if (error != null) {
+                Text(
+                    text = error.orEmpty(),
+                    style = PebbleType.body,
+                    color = pebble.danger,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+            CreateField(
+                label = "Title",
+                value = title,
+                onValueChange = { title = it },
+                placeholder = "Tell everyone what your Pin is about",
+                maxLength = 100,
+                minHeight = 76.dp,
+            )
+            Spacer(Modifier.height(10.dp))
+            CreateField(
+                label = "Description",
+                value = description,
+                onValueChange = { description = it },
+                placeholder = "Describe your Pin",
+                maxLength = 800,
+                minHeight = 96.dp,
+            )
+            Spacer(Modifier.height(10.dp))
+            CreateField(
+                label = "Link",
+                value = link,
+                onValueChange = { link = it },
+                placeholder = "Add your link here",
+                singleLine = true,
+            )
+            Spacer(Modifier.height(16.dp))
+            PebbleActionButton(
+                text = if (saving) "Saving…" else "Save",
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    saving = true
+                    error = null
+                    scope.launch {
+                        try {
+                            graph.client.updatePin(
+                                pinId = pin.id,
+                                title = title.trim(),
+                                description = description.trim(),
+                                boardId = null,
+                                link = link.trim().ifBlank { null },
+                            )
+                            Toast.makeText(context, "Pin updated", Toast.LENGTH_SHORT).show()
+                            onSaved()
+                        } catch (e: Exception) {
+                            error = e.message ?: "Could not save the pin"
+                        }
+                        saving = false
+                    }
+                },
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PinMenuSheet(
@@ -698,6 +834,7 @@ private fun PinMenuSheet(
     onSeeLess: () -> Unit,
     onFollow: () -> Unit,
     onCopyLink: () -> Unit,
+    onEdit: () -> Unit,
     onDownload: () -> Unit,
     onReport: () -> Unit,
     onDelete: () -> Unit,
@@ -757,6 +894,7 @@ private fun PinMenuSheet(
             PebbleNavRow(title = "Download image", icon = PebblifyIcons.Download, onClick = onDownload)
             PebbleNavRow(title = "Report", icon = PebblifyIcons.Alert, onClick = onReport)
             if (pin.pinnerUsername == graph.session.username) {
+                PebbleNavRow(title = "Edit pin", icon = PebblifyIcons.Edit, onClick = onEdit)
                 PebbleNavRow(title = "Delete pin", icon = PebblifyIcons.Trash, onClick = onDelete)
             }
         }

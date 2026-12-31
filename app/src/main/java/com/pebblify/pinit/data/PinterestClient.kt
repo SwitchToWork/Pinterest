@@ -477,16 +477,38 @@ class PinterestClient(private val session: PinitSession) {
         resource("PinResource", "delete", options, "/pin/$pinId/", post = true)
     }
 
-    /** Edits a pin's text and, when [boardId] is given, moves it to that board. */
-    suspend fun updatePin(pinId: String, title: String, description: String, boardId: String?) {
+    /** Edits a pin's text, link and, when [boardId] is given, moves it to that board. */
+    suspend fun updatePin(
+        pinId: String,
+        title: String,
+        description: String,
+        boardId: String?,
+        link: String? = null,
+    ) {
         val options =
             buildJsonObject {
                 put("id", pinId)
                 put("title", title)
                 put("description", description)
                 if (boardId != null) put("board_id", boardId)
+                if (link != null) put("link", link)
             }
         resource("PinResource", "update", options, "/pin/$pinId/", post = true)
+    }
+
+    /** Deletes one of your own comments (`AggregatedCommentResource/delete`). */
+    suspend fun deleteComment(pinId: String, commentId: String) {
+        val options = buildJsonObject { put("commentId", commentId) }
+        resource("AggregatedCommentResource", "delete", options, "/pin/$pinId/", post = true)
+    }
+
+    /**
+     * Follows or unfollows a board — py3-pinterest's calls: `ApiResource/update` to follow and
+     * `ApiResource/delete` to unfollow, both against `/v3/boards/<id>/follow/`.
+     */
+    suspend fun followBoard(boardId: String, follow: Boolean) {
+        val options = buildJsonObject { put("url", "/v3/boards/$boardId/follow/") }
+        resource("ApiResource", if (follow) "update" else "delete", options, "/", post = true)
     }
 
     /** Creates a pin on a board from an image link. */

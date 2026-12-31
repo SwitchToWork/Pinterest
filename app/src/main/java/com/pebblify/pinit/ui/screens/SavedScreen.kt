@@ -1,5 +1,13 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.width
+import android.widget.Toast
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
+import com.pebblify.pinit.ui.pebble.PebbleSheetHeader
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -159,6 +167,7 @@ fun SavedScreen(
 }
 
 /** One board: its name, then every pin on it. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardScreen(
     graph: PinitGraph,
@@ -175,6 +184,9 @@ fun BoardScreen(
     var reload by remember { mutableStateOf(0) }
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var showEdit by remember { mutableStateOf(false) }
+    var followingBoard by remember { mutableStateOf(false) }
+    var followBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.boardPins(boardId, boardUrl, bookmark) } }
 
@@ -202,9 +214,41 @@ fun BoardScreen(
                 val current = board
                 if (current != null && current.ownerUsername == graph.session.username) {
                     PebbleRoundButton(
+                        icon = PebblifyIcons.Edit,
+                        description = "Edit board",
+                        onClick = { showEdit = true },
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    PebbleRoundButton(
                         icon = PebblifyIcons.Trash,
                         description = "Delete board",
                         onClick = { confirmDelete = true },
+                    )
+                } else if (current != null) {
+                    PebbleRoundButton(
+                        icon = if (followingBoard) PebblifyIcons.Check else PebblifyIcons.Add,
+                        description = if (followingBoard) "Unfollow board" else "Follow board",
+                        onClick = {
+                            if (!followBusy) {
+                                followBusy = true
+                                val target = !followingBoard
+                                scope.launch {
+                                    val done = runCatching { graph.client.followBoard(current.id, target) }.isSuccess
+                                    if (done) {
+                                        followingBoard = target
+                                        Toast
+                                            .makeText(
+                                                context,
+                                                if (target) "Following ${current.name}" else "Unfollowed ${current.name}",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                    } else {
+                                        Toast.makeText(context, "Pinterest refused that", Toast.LENGTH_SHORT).show()
+                                    }
+                                    followBusy = false
+                                }
+                            }
+                        },
                     )
                 }
             },
@@ -252,6 +296,74 @@ fun BoardScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (showEdit && board != null) {
+        var name by remember(board!!.id) { mutableStateOf(board!!.name) }
+        var description by remember(board!!.id) { mutableStateOf(board!!.description) }
+        var saving by remember { mutableStateOf(false) }
+        var editError by remember { mutableStateOf<String?>(null) }
+        ModalBottomSheet(
+            onDismissRequest = { showEdit = false },
+            containerColor = pebble.card,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            dragHandle = null,
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp),
+            ) {
+                PebbleSheetHeader(title = "Edit board", onClose = { showEdit = false })
+                if (editError != null) {
+                    Text(
+                        text = editError.orEmpty(),
+                        style = PebbleType.body,
+                        color = pebble.danger,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                }
+                CreateField(
+                    label = "Name",
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = "Board name",
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                CreateField(
+                    label = "Description",
+                    value = description,
+                    onValueChange = { description = it },
+                    placeholder = "What is this board about?",
+                    minHeight = 76.dp,
+                )
+                Spacer(Modifier.height(16.dp))
+                PebbleActionButton(
+                    text = if (saving) "Saving…" else "Save",
+                    enabled = !saving && name.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        saving = true
+                        editError = null
+                        scope.launch {
+                            try {
+                                graph.client.updateBoard(board!!.id, name.trim(), description.trim())
+                                Toast.makeText(context, "Board updated", Toast.LENGTH_SHORT).show()
+                                showEdit = false
+                                reload += 1
+                            } catch (e: Exception) {
+                                editError = e.message ?: "Could not save the board"
+                            }
+                            saving = false
+                        }
+                    },
+                )
             }
         }
     }
