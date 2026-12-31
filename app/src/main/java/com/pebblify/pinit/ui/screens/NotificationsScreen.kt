@@ -66,7 +66,11 @@ fun NotificationsScreen(graph: PinitGraph, onOpenPin: (String) -> Unit) {
 
     LaunchedEffect(Unit) {
         if (!state.started) state.refresh()
-        if (state.error != null && state.items.isEmpty()) {
+    }
+    // As soon as the notification feed comes back with nothing but an error, the tab turns into
+    // the pins of the accounts you follow — also after a retry, not only on the first load.
+    LaunchedEffect(state.error) {
+        if (state.error != null && state.items.isEmpty() && !fallback) {
             fallback = true
             loadFollowing()
         }

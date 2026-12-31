@@ -272,14 +272,22 @@ class PinterestClient(private val session: PinitSession) {
     // --------------------------------------------------------------- boards
 
     suspend fun boards(username: String): List<Board> {
+        // py3-pinterest's working option set for the profile's board grid: without the field set
+        // and the redux feed flags Pinterest answers an empty list for an account that has boards.
         val options =
             buildJsonObject {
-                put("page_size", 25)
+                put("page_size", 50)
                 put("privacy_filter", "all")
-                put("sort", "last_pinned_to")
+                put("sort", "custom")
                 put("username", username)
+                put("isPrefetch", false)
+                put("include_archived", true)
+                put("field_set_key", "profile_grid_item")
+                put("group_by", "visibility")
+                put("redux_normalize_feed", true)
+                put("bookmarks", buildJsonArray { })
             }
-        val response = resource("BoardsResource", "get", options, "/$username/_boards/")
+        val response = resource("BoardsResource", "get", options, "/$username/boards/")
         return boardsFrom(response["data"])
     }
 

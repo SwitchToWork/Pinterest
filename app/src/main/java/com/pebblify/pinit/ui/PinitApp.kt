@@ -33,6 +33,7 @@ import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
 import com.pebblify.pinit.ui.screens.AppearanceScreen
 import com.pebblify.pinit.ui.screens.DownloadsScreen
+import com.pebblify.pinit.ui.screens.PeopleScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
 import com.pebblify.pinit.ui.screens.about.AboutScreen
 import com.pebblify.pinit.ui.screens.about.DiagnosticsScreen
@@ -64,6 +65,8 @@ object Routes {
     const val UPDATE = "update"
     const val DIAGNOSTICS = "diagnostics"
     const val SHAPES = "shapes"
+
+    fun people(username: String, followers: Boolean): String = "people/$username/${if (followers) 1 else 0}"
 
     fun pin(id: String) = "pin/$id"
 
@@ -205,6 +208,17 @@ fun PinitApp() {
                 composable(Routes.FEATURE_REQUESTS) { FeatureRequestsScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SHAPES) { ShapesScreen(onBack = { navController.popBackStack() }) }
+                composable("people/{username}/{followers}") { entry ->
+                    val username = entry.arguments?.getString("username").orEmpty()
+                    val followers = entry.arguments?.getString("followers") == "1"
+                    PeopleScreen(
+                        graph = graph,
+                        username = username,
+                        followers = followers,
+                        onBack = { navController.popBackStack() },
+                        onOpenUser = { navController.navigate(Routes.user(it)) },
+                    )
+                }
                 composable(Routes.DIAGNOSTICS) {
                     DiagnosticsScreen(graph = graph, onBack = { navController.popBackStack() })
                 }

@@ -38,6 +38,7 @@ import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
+import com.pebblify.pinit.ui.components.PinCard
 import com.pebblify.pinit.ui.components.PinGrid
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
 import com.pebblify.pinit.ui.pebble.PebblePill
@@ -50,6 +51,7 @@ import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 import com.pebblify.pinit.ui.pebble.PebbleType
 import com.pebblify.pinit.ui.pebble.pebble
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The signed-in account: who you are, your numbers, and your boards. */
@@ -61,12 +63,25 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenSaved: () -> Unit,
     onOpenDownloads: () -> Unit = {},
+    onOpenPeople: (Boolean) -> Unit = {},
 ) {
     var user by remember { mutableStateOf<User?>(null) }
     var boards by remember { mutableStateOf(listOf<Board>()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val pins =
+        remember {
+            FeedState<Pin>({ it.id }) { bookmark ->
+                graph.client.userPins(
+                    username = graph.session.username.ifBlank { user?.username.orEmpty() },
+                    bookmark = bookmark,
+                    userId = user?.id,
+                )
+            }
+        }
 
     LaunchedEffect(reload) {
         loading = true
@@ -77,6 +92,7 @@ fun ProfileScreen(
             if (me.username.isNotBlank()) {
                 graph.session.saveProfile(me.username, me.fullName, me.avatar.orEmpty())
                 boards = graph.client.boards(me.username)
+                pins.refresh()
             }
         } catch (e: Exception) {
             error = e.message ?: "Could not load your profile"
@@ -105,9 +121,15 @@ fun ProfileScreen(
                     ProfileBoards(
                         user = loaded,
                         boards = boards,
+                        pins = pins,
+                        tab = tab,
+                        onTab = { tab = it },
+                        scope = scope,
                         onOpenBoard = onOpenBoard,
+                        onOpenPin = onOpenPin,
                         onOpenSaved = onOpenSaved,
                         onOpenDownloads = onOpenDownloads,
+                        onOpenPeople = onOpenPeople,
                     )
                 }
             }
@@ -133,7 +155,12 @@ fun UserScreen(
     var following by remember { mutableStateOf(false) }
     var followBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val pins = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.userPins(username, bookmark) } }
+    val pins =
+        remember {
+            FeedState<Pin>({ it.id }) { bookmark ->
+                graph.client.userPins(username, bookmark, user?.id)
+            }
+        }
 
     LaunchedEffect(username, reload) {
         loading = true
@@ -217,6 +244,8 @@ private fun ProfileHeader(
     user: User,
     following: Boolean = false,
     onFollow: (() -> Unit)? = null,
+    onFollowers: (() -> Unit)? = null,
+    onFollowing: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
@@ -252,8 +281,12 @@ private fun ProfileHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             PebbleStat(value = user.pins.toString(), label = "Pins", modifier = Modifier.weight(1f))
-            PebbleStat(value = user.followers.toString(), label = "Followers", modifier = Modifier.weight(1f))
-            PebbleStat(value = user.following.toString(), label = "Following", modifier = Modifier.weight(1f))
+            Box(modifier = Modifier.weight(1f).clickable(enabled = onFollowers != null) { onFollowers?.invoke() }) {
+                PebbleStat(value = user.followers.toString(), label = "Followers", modifier = Modifier.fillMaxWidth())
+            }
+            Box(modifier = Modifier.weight(1f).clickable(enabled = onFollowing != null) { onFollowing?.invoke() }) {
+                PebbleStat(value = user.following.toString(), label = "Following", modifier = Modifier.fillMaxWidth())
+            }
         }
         if (onFollow != null) {
             Spacer(Modifier.height(12.dp))
@@ -272,9 +305,15 @@ private fun ProfileHeader(
 private fun ProfileBoards(
     user: User,
     boards: List<Board>,
+    pins: FeedState<Pin>,
+    tab: Int,
+    onTab: (Int) -> Unit,
+    scope: CoroutineScope,
     onOpenBoard: (Board) -> Unit,
+    onOpenPin: (Pin) -> Unit,
     onOpenSaved: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenPeople: (Boolean) -> Unit = {},
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -283,7 +322,13 @@ private fun ProfileBoards(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { ProfileHeader(user = user) }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ProfileHeader(
+                user = user,
+                onFollowers = { onOpenPeople(true) },
+                onFollowing = { onOpenPeople(false) },
+            )
+        }
         item(span = { GridItemSpan(maxLineSpan) }) {
             PebbleNavRow(
                 title = "Saved boards",
@@ -303,20 +348,48 @@ private fun ProfileBoards(
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            PebbleSectionLabel(text = "Boards", modifier = Modifier.padding(top = 4.dp))
+            PebbleSegmented(
+                options = listOf("Pins", "Boards"),
+                selected = tab,
+                onSelect = onTab,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
-        if (boards.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = "No boards yet.",
-                    style = PebbleType.body,
-                    color = pebble.muted,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-                )
+
+        if (tab == 0) {
+            if (pins.items.isEmpty() && pins.error != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    ErrorBox(pins.error.orEmpty(), { scope.launch { pins.refresh() } })
+                }
+            } else if (pins.items.isEmpty() && pins.loading) {
+                item(span = { GridItemSpan(maxLineSpan) }) { LoadingBox(modifier = Modifier.height(200.dp)) }
+            } else if (pins.items.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    EmptyBox(
+                        title = "No pins yet",
+                        message = "Pins you create show up here.",
+                    )
+                }
+            } else {
+                items(pins.items, key = { "pin-" + it.id }) { pin ->
+                    PinCard(pin = pin, onClick = { onOpenPin(pin) })
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) { FeedFooter(state = pins, scope = scope) }
             }
-        }
-        items(boards, key = { it.id }) { board ->
-            BoardCard(board = board, onClick = { onOpenBoard(board) })
+        } else {
+            if (boards.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = "No boards yet.",
+                        style = PebbleType.body,
+                        color = pebble.muted,
+                        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                    )
+                }
+            }
+            items(boards, key = { "board-" + it.id }) { board ->
+                BoardCard(board = board, onClick = { onOpenBoard(board) })
+            }
         }
     }
 }
