@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.width
 import android.widget.Toast
 import com.pebblify.pinit.ui.components.shared.PebbleActionButton
@@ -188,6 +189,7 @@ fun BoardScreen(
     var followingBoard by remember { mutableStateOf(false) }
     var followBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.boardPins(boardId, boardUrl, bookmark) } }
 
     LaunchedEffect(username, slug, reload) {

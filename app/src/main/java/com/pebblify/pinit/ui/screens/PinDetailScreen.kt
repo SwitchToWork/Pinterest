@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 
 import android.content.Intent
