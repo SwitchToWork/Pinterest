@@ -28,6 +28,11 @@ import com.pebblify.pinit.ui.screens.LoginScreen
 import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
+import com.pebblify.pinit.ui.screens.about.AboutScreen
+import com.pebblify.pinit.ui.screens.about.FeatureRequestsScreen
+import com.pebblify.pinit.ui.screens.about.HallOfFameScreen
+import com.pebblify.pinit.ui.screens.about.UpdateScreen
+import com.pebblify.pinit.ui.screens.about.WhatsNewScreen
 import com.pebblify.pinit.ui.screens.SettingsScreen
 import com.pebblify.pinit.ui.screens.UserScreen
 import com.pebblify.pinit.ui.theme.PinitTheme
@@ -40,6 +45,11 @@ object Routes {
     const val MAIN = "main"
     const val SETTINGS = "settings"
     const val SAVED = "saved"
+    const val ABOUT = "about"
+    const val WHATS_NEW = "whats_new"
+    const val HALL_OF_FAME = "hall_of_fame"
+    const val FEATURE_REQUESTS = "feature_requests"
+    const val UPDATE = "update"
 
     fun pin(id: String) = "pin/$id"
 
@@ -138,10 +148,24 @@ fun PinitApp() {
                         onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                     )
                 }
+                composable(Routes.ABOUT) {
+                    AboutScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
+                        onOpenHallOfFame = { navController.navigate(Routes.HALL_OF_FAME) },
+                        onOpenFeatureRequests = { navController.navigate(Routes.FEATURE_REQUESTS) },
+                        onOpenUpdate = { navController.navigate(Routes.UPDATE) },
+                    )
+                }
+                composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.HALL_OF_FAME) { HallOfFameScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.FEATURE_REQUESTS) { FeatureRequestsScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
                         graph = graph,
                         onBack = { navController.popBackStack() },
+                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

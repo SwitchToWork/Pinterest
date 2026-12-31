@@ -23,7 +23,12 @@ import com.pebblify.pinit.ui.theme.ThemeChoice
 import com.pebblify.pinit.ui.pebble.pebble
 
 @Composable
-fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Unit) {
+fun SettingsScreen(
+    graph: PinitGraph,
+    onBack: () -> Unit,
+    onSignedOut: () -> Unit,
+    onOpenAbout: () -> Unit = {},
+) {
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopBar(title = "Settings", onBack = onBack)
         Column(
@@ -72,8 +77,11 @@ fun SettingsScreen(graph: PinitGraph, onBack: () -> Unit, onSignedOut: () -> Uni
             Spacer(Modifier.height(14.dp))
             PebbleGroup(header = "About") {
                 PebbleNavRow(
-                    title = "Pinit",
-                    subtitle = "Version ${BuildConfig.VERSION_NAME}",
+                    title = "About Pinit",
+                    subtitle = "Version ${BuildConfig.VERSION_NAME} · developer, support, Hall of Fame",
+                    icon = PebblifyIcons.Info,
+                    chevron = true,
+                    onClick = onOpenAbout,
                 )
                 PebbleDivider(startInset = 18.dp)
                 PebbleNavRow(
