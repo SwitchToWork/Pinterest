@@ -893,7 +893,11 @@ class PinterestClient(private val session: PinitSession) {
             val data = v3["data"]
             if (data != null) return usersFrom(data)
         }
-        throw lastError ?: PinitException("Pinterest refused the followers list")
+        // The message says what was tried, so a 404 here can be told apart from the older build's.
+        throw PinitException(
+            (lastError?.message ?: "Pinterest refused the followers list") +
+                " — tried the user id, the handle and the v3 proxy",
+        )
     }
 
     suspend fun following(username: String): List<User> {
