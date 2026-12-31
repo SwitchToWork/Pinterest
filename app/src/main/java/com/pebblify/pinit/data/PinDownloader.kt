@@ -1,5 +1,6 @@
 package com.pebblify.pinit.data
 
+import com.pebblify.pinit.ui.components.slides
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
