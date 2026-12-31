@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,6 +28,7 @@ import com.pebblify.pinit.ui.screens.BoardScreen
 import com.pebblify.pinit.ui.screens.LoginScreen
 import com.pebblify.pinit.ui.screens.MainScaffold
 import com.pebblify.pinit.ui.screens.PinDetailScreen
+import com.pebblify.pinit.ui.screens.AppearanceScreen
 import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.SavedScreen
 import com.pebblify.pinit.ui.screens.about.AboutScreen
@@ -37,7 +39,8 @@ import com.pebblify.pinit.ui.screens.about.WhatsNewScreen
 import com.pebblify.pinit.ui.screens.SettingsScreen
 import com.pebblify.pinit.ui.screens.UserScreen
 import com.pebblify.pinit.ui.theme.PinitTheme
-import com.pebblify.pinit.ui.theme.ThemeChoice
+import com.pebblify.pinit.ui.theme.PebbleFontFamily
+import com.pebblify.pinit.ui.theme.ThemeMode
 import com.pebblify.pinit.ui.pebble.pebble
 
 /** Routes of the app. A board is `username/slug`, the way Pinterest writes it. */
@@ -48,6 +51,7 @@ object Routes {
     const val SAVED = "saved"
     const val ABOUT = "about"
     const val DOWNLOADS = "downloads"
+    const val APPEARANCE = "appearance"
     const val WHATS_NEW = "whats_new"
     const val HALL_OF_FAME = "hall_of_fame"
     const val FEATURE_REQUESTS = "feature_requests"
@@ -65,15 +69,16 @@ fun PinitApp() {
     val context = LocalContext.current
     val graph = remember { (context.applicationContext as PinitApplication).graph }
     val systemDark = isSystemInDarkTheme()
-    val choice = graph.themeChoice
+    val mode = graph.themeMode
     val dark =
-        when (choice) {
-            ThemeChoice.LIGHT -> false
-            ThemeChoice.DARK, ThemeChoice.PITCH_BLACK -> true
-            ThemeChoice.SYSTEM -> systemDark
+        when (mode) {
+            ThemeMode.LIGHT, ThemeMode.CREAM_LIGHT -> false
+            ThemeMode.SYSTEM -> systemDark
+            else -> true
         }
+    val fontFamily = if (graph.fontChoice == FontChoice.SYSTEM) FontFamily.Default else PebbleFontFamily
 
-    PinitTheme(darkTheme = dark, pitchBlack = choice == ThemeChoice.PITCH_BLACK) {
+    PinitTheme(mode = mode, systemDark = systemDark, fontFamily = fontFamily) {
         // MainActivity draws edge to edge, so every page has to be pushed clear of the status bar,
         // the gesture bar and the keyboard. One padding here does all of them, and consuming it
         // stops the Scaffold inside from adding the same insets a second time.
@@ -151,6 +156,9 @@ fun PinitApp() {
                     )
                 }
                 composable(Routes.DOWNLOADS) { DownloadsScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.APPEARANCE) {
+                    AppearanceScreen(graph = graph, onBack = { navController.popBackStack() })
+                }
                 composable(Routes.ABOUT) {
                     AboutScreen(
                         onBack = { navController.popBackStack() },
@@ -169,6 +177,7 @@ fun PinitApp() {
                         graph = graph,
                         onBack = { navController.popBackStack() },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                        onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

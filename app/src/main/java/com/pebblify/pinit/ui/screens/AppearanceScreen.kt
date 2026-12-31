@@ -1,0 +1,211 @@
+package com.pebblify.pinit.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.pebblify.pinit.PinitGraph
+import com.pebblify.pinit.ui.FontChoice
+import com.pebblify.pinit.ui.NavLabels
+import com.pebblify.pinit.ui.NavStyle
+import com.pebblify.pinit.ui.pebble.PebbleDivider
+import com.pebblify.pinit.ui.pebble.PebbleGroup
+import com.pebblify.pinit.ui.pebble.PebbleNavRow
+import com.pebblify.pinit.ui.pebble.PebbleTopBar
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+import com.pebblify.pinit.ui.pebble.pebble
+import com.pebblify.pinit.ui.theme.PebblePalettes
+import com.pebblify.pinit.ui.theme.ThemeMode
+
+/** The palette catalogue, in PebbleTube's order: its own modes first, then the named palettes. */
+private val THEME_OPTIONS: List<Pair<ThemeMode, String>> =
+    listOf(
+        ThemeMode.SYSTEM to "Follow system",
+        ThemeMode.SAGE to "Pebble sage",
+        ThemeMode.LIGHT to "Pure light",
+        ThemeMode.OLED to "True black",
+        ThemeMode.DARK to "Flow default",
+        ThemeMode.MONOCHROME to "Monochrome",
+        ThemeMode.CATPPUCCIN to "Catppuccin",
+        ThemeMode.GREEN_APPLE to "Green Apple",
+        ThemeMode.LAVENDER_MIST to "Lavender Mist",
+        ThemeMode.NORDIC_HORIZON to "Nordic Horizon",
+        ThemeMode.TAKO to "Tako",
+        ThemeMode.YIN_YANG to "Yin Yang",
+        ThemeMode.STRAWBERRY_DAIQUIRI to "Strawberry Daiquiri",
+        ThemeMode.KANAGAWA to "Kanagawa",
+        ThemeMode.TOKYO_NIGHT to "Tokyo Night",
+        ThemeMode.ROSE_PINE to "Rosé Pine",
+        ThemeMode.EVERFOREST to "Everforest",
+        ThemeMode.GRUVBOX to "Gruvbox",
+        ThemeMode.DRACULA to "Dracula",
+        ThemeMode.SOLARIZED to "Solarized",
+        ThemeMode.TIDE to "Tide",
+        ThemeMode.CAFFEINE to "Caffeine",
+        ThemeMode.CLAUDE to "Claude",
+        ThemeMode.OCEAN_BLUE to "Deep Ocean",
+        ThemeMode.GUNMETAL to "Gunmetal",
+        ThemeMode.COSMIC_VOID to "Cosmic Void",
+        ThemeMode.CYBERPUNK to "Cyberpunk",
+        ThemeMode.ROYAL_GOLD to "Royal Gold",
+        ThemeMode.CREAM_LIGHT to "Cream Paper",
+    )
+
+private fun ThemeMode.display(): String = name
+
+/**
+ * Appearance, PebbleTube's way: the palette catalogue, the font, and the navigation's look —
+ * style, labels and whether a drag scrubs between tabs.
+ */
+@Composable
+fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        PebbleTopBar(title = "Appearance", onBack = onBack)
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+        ) {
+            PebbleGroup(header = "Theme") {
+                THEME_OPTIONS.forEachIndexed { index, (mode, name) ->
+                    if (index > 0) PebbleDivider(startInset = 18.dp)
+                    ThemeRow(
+                        mode = mode,
+                        name = name,
+                        selected = graph.themeMode == mode,
+                        onClick = { graph.setTheme(mode) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Font") {
+                FontRow("OneGit Sans", "PebbleTube's own face", FontChoice.ONEGIT, graph)
+                PebbleDivider(startInset = 18.dp)
+                FontRow("System", "The phone's own font", FontChoice.SYSTEM, graph)
+            }
+
+            Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Navigation") {
+                NavStyleRow("Standard", "Pebble's slab with a pill per tab", NavStyle.STANDARD, graph)
+                PebbleDivider(startInset = 18.dp)
+                NavStyleRow("Floating", "A smaller pill floating above the page", NavStyle.FLOATING, graph)
+            }
+
+            Spacer(Modifier.height(14.dp))
+            PebbleGroup(header = "Navigation labels") {
+                NavLabelsRow("Always", NavLabels.ALWAYS, graph)
+                PebbleDivider(startInset = 18.dp)
+                NavLabelsRow("Selected tab only", NavLabels.SELECTED, graph)
+                PebbleDivider(startInset = 18.dp)
+                NavLabelsRow("Never", NavLabels.NEVER, graph)
+            }
+
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun ThemeRow(mode: ThemeMode, name: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PebbleNavRow(
+            title = name,
+            leading = { ThemeSwatch(mode) },
+            trailing = {
+                if (selected) {
+                    Icon(
+                        imageVector = PebblifyIcons.Check,
+                        contentDescription = "Selected",
+                        tint = pebble.accent,
+                    )
+                }
+            },
+            onClick = onClick,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** Three dots of the palette: its accent, its page and its card. */
+@Composable
+private fun ThemeSwatch(mode: ThemeMode) {
+    val colors =
+        when (mode) {
+            ThemeMode.SYSTEM, ThemeMode.SAGE -> listOf(pebble.accent, pebble.bg, pebble.card)
+            ThemeMode.LIGHT -> listOf(0xFF4C6B2F, 0xFFE9EDE2, 0xFFFFFFFF).map { androidx.compose.ui.graphics.Color(it) }
+            ThemeMode.OLED -> listOf(0xFFB3D489, 0xFF000000, 0xFF12140F).map { androidx.compose.ui.graphics.Color(it) }
+            else -> {
+                val pair = PebblePalettes.forMode(mode)
+                listOf(pair.dark.primary, pair.dark.background, pair.dark.surface)
+            }
+        }
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+        for (color in colors) {
+            Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+@Composable
+private fun FontRow(name: String, hint: String, choice: FontChoice, graph: PinitGraph) {
+    PebbleNavRow(
+        title = name,
+        subtitle = hint,
+        trailing = {
+            if (graph.fontChoice == choice) {
+                Icon(imageVector = PebblifyIcons.Check, contentDescription = "Selected", tint = pebble.accent)
+            }
+        },
+        onClick = { graph.setFont(choice) },
+    )
+}
+
+@Composable
+private fun NavStyleRow(name: String, hint: String, style: NavStyle, graph: PinitGraph) {
+    PebbleNavRow(
+        title = name,
+        subtitle = hint,
+        trailing = {
+            if (graph.navStyle == style) {
+                Icon(imageVector = PebblifyIcons.Check, contentDescription = "Selected", tint = pebble.accent)
+            }
+        },
+        onClick = { graph.setNavStyle(style) },
+    )
+}
+
+@Composable
+private fun NavLabelsRow(name: String, labels: NavLabels, graph: PinitGraph) {
+    PebbleNavRow(
+        title = name,
+        trailing = {
+            if (graph.navLabels == labels) {
+                Icon(imageVector = PebblifyIcons.Check, contentDescription = "Selected", tint = pebble.accent)
+            }
+        },
+        onClick = { graph.setNavLabels(labels) },
+    )
+}

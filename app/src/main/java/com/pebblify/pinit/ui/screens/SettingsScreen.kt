@@ -19,7 +19,7 @@ import com.pebblify.pinit.ui.pebble.PebbleDivider
 import com.pebblify.pinit.ui.pebble.PebbleGroup
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
-import com.pebblify.pinit.ui.theme.ThemeChoice
+import com.pebblify.pinit.ui.theme.ThemeMode
 import com.pebblify.pinit.ui.pebble.pebble
 
 @Composable
@@ -28,6 +28,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSignedOut: () -> Unit,
     onOpenAbout: () -> Unit = {},
+    onOpenAppearance: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopBar(title = "Settings", onBack = onBack)
@@ -39,23 +40,21 @@ fun SettingsScreen(
                     .padding(horizontal = 16.dp),
         ) {
             PebbleGroup(header = "Appearance") {
-                ThemeChoice.entries.forEachIndexed { index, choice ->
-                    if (index > 0) PebbleDivider(startInset = 18.dp)
-                    PebbleNavRow(
-                        title = themeLabel(choice),
-                        subtitle = themeHint(choice),
-                        trailing = {
-                            if (graph.themeChoice == choice) {
-                                Icon(
-                                    imageVector = PebblifyIcons.Check,
-                                    contentDescription = "Selected",
-                                    tint = pebble.accent,
-                                )
-                            }
-                        },
-                        onClick = { graph.setTheme(choice) },
-                    )
-                }
+                PebbleNavRow(
+                    title = "Theme",
+                    subtitle = "${themeName(graph.themeMode)} · font · navigation",
+                    icon = PebblifyIcons.Palette,
+                    chevron = true,
+                    onClick = onOpenAppearance,
+                )
+                PebbleDivider(startInset = 18.dp)
+                PebbleNavRow(
+                    title = "Navigation",
+                    subtitle = "${graph.navStyle.name.lowercase().replaceFirstChar { it.uppercase() }} · ${graph.navLabels.name.lowercase().replaceFirstChar { it.uppercase() }} labels",
+                    icon = PebblifyIcons.Grid,
+                    chevron = true,
+                    onClick = onOpenAppearance,
+                )
             }
             Spacer(Modifier.height(14.dp))
             PebbleGroup(header = "Account") {
@@ -96,18 +95,12 @@ fun SettingsScreen(
     }
 }
 
-private fun themeLabel(choice: ThemeChoice): String =
-    when (choice) {
-        ThemeChoice.SYSTEM -> "Follow system"
-        ThemeChoice.LIGHT -> "Light"
-        ThemeChoice.DARK -> "Dark"
-        ThemeChoice.PITCH_BLACK -> "Pitch black"
-    }
-
-private fun themeHint(choice: ThemeChoice): String =
-    when (choice) {
-        ThemeChoice.SYSTEM -> "Pebble sage, at the device's light or dark setting"
-        ThemeChoice.LIGHT -> "Pebble sage with white cards"
-        ThemeChoice.DARK -> "Lifted charcoal sage"
-        ThemeChoice.PITCH_BLACK -> "True black page for OLED screens"
+private fun themeName(mode: ThemeMode): String =
+    when (mode) {
+        ThemeMode.SYSTEM -> "Follow system"
+        ThemeMode.SAGE -> "Pebble sage"
+        ThemeMode.LIGHT -> "Pure light"
+        ThemeMode.OLED -> "True black"
+        ThemeMode.DARK -> "Flow default"
+        else -> mode.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }

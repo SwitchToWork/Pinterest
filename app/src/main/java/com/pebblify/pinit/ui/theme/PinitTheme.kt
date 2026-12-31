@@ -129,20 +129,6 @@ fun pebbleTypography(family: FontFamily): Typography {
     }
 }
 
-/** The three page grounds a Pebble app can be worn in. */
-enum class ThemeChoice {
-    SYSTEM,
-    LIGHT,
-    DARK,
-    PITCH_BLACK,
-    ;
-
-    companion object {
-        fun fromName(raw: String?): ThemeChoice =
-            entries.firstOrNull { it.name == raw } ?: SYSTEM
-    }
-}
-
 /** Pebble sage, at the night mode the device is in. */
 fun pebbleColorScheme(dark: Boolean, pitchBlack: Boolean = false): ColorScheme =
     PebblePalette.sage(dark = dark || pitchBlack, pitchBlack = pitchBlack).toColorScheme()
@@ -150,14 +136,30 @@ fun pebbleColorScheme(dark: Boolean, pitchBlack: Boolean = false): ColorScheme =
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PinitTheme(
-    darkTheme: Boolean,
-    pitchBlack: Boolean = false,
+    mode: ThemeMode,
+    systemDark: Boolean,
+    fontFamily: FontFamily = PebbleFontFamily,
     content: @Composable () -> Unit,
 ) {
-    val pal = remember(darkTheme, pitchBlack) { PebblePalette.sage(dark = darkTheme || pitchBlack, pitchBlack = pitchBlack) }
-    val scheme = remember(pal) { pal.toColorScheme() }
+    val dark =
+        when (mode) {
+            ThemeMode.LIGHT, ThemeMode.CREAM_LIGHT -> false
+            ThemeMode.SYSTEM -> systemDark
+            else -> true
+        }
+    val variant = if (dark) ThemeVariant.DARK else ThemeVariant.LIGHT
+    val scheme = remember(mode, dark) { schemeFor(mode, dark, variant) }
+    val pal =
+        remember(mode, dark, scheme) {
+            when (mode) {
+                ThemeMode.SAGE, ThemeMode.SYSTEM -> PebblePalette.sage(dark = dark)
+                ThemeMode.OLED -> PebblePalette.sage(dark = true, pitchBlack = true)
+                ThemeMode.LIGHT, ThemeMode.CREAM_LIGHT -> PebblePalette.sage(dark = false)
+                else -> PebblePalette.fromScheme(scheme)
+            }
+        }
     val shapes = pebbleShapes()
-    val typography = pebbleTypography(PebbleFontFamily)
+    val typography = pebbleTypography(fontFamily)
     // Material 3 Expressive: the same motion scheme PebbleTube runs on — springs on every
     // expanding control, so a chip, a sheet and a tab move the way the rest of the app family does.
     MaterialExpressiveTheme(
@@ -169,3 +171,12 @@ fun PinitTheme(
         ProvidePebblePal(pal, content = content)
     }
 }
+
+/** The colour scheme a palette resolves to: Pebble sage for its own modes, the catalogue for the rest. */
+private fun schemeFor(mode: ThemeMode, dark: Boolean, variant: ThemeVariant): ColorScheme =
+    when (mode) {
+        ThemeMode.OLED -> pebbleColorScheme(dark = true, pitchBlack = true)
+        ThemeMode.SAGE, ThemeMode.SYSTEM -> pebbleColorScheme(dark = dark, pitchBlack = false)
+        ThemeMode.LIGHT, ThemeMode.CREAM_LIGHT -> pebbleColorScheme(dark = false, pitchBlack = false)
+        else -> PebblePalettes.forMode(mode).colorsFor(variant).toColorScheme(variant)
+    }

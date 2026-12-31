@@ -57,6 +57,7 @@ fun HomeScreen(
     onOpenPin: (Pin) -> Unit,
     onOpenSearch: () -> Unit,
     onSearchTopic: (String) -> Unit,
+    onOpenActivity: () -> Unit = {},
 ) {
     val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.homeFeed(bookmark) } }
     val scope = rememberCoroutineScope()
@@ -72,6 +73,13 @@ fun HomeScreen(
             PebbleTopAppBar(
                 title = "Pinit",
                 actions = {
+                    IconButton(onClick = onOpenActivity) {
+                        Icon(
+                            imageVector = PebblifyIcons.CircleNotifications,
+                            contentDescription = "Notifications",
+                            tint = pebble.muted,
+                        )
+                    }
                     IconButton(onClick = onOpenSearch) {
                         Icon(
                             imageVector = PebblifyIcons.Search,

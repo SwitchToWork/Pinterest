@@ -1,9 +1,9 @@
 package com.pebblify.pinit.ui.screens
 
-import com.pebblify.pinit.ui.pebble.PebblifyIcons
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -13,16 +13,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.navigation.NavController
 import com.pebblify.pinit.PinitGraph
+import com.pebblify.pinit.ui.NavStyle
 import com.pebblify.pinit.ui.Routes
+import com.pebblify.pinit.ui.components.layout.navigation.PebbleFloatingNavBar
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavBar
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavEntry
+import com.pebblify.pinit.ui.components.layout.navigation.PebbleNavRail
 import com.pebblify.pinit.ui.pebble.PebblePage
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
 import com.pebblify.pinit.ui.pebble.pebbleBackdropSource
 import com.pebblify.pinit.ui.pebble.rememberPebbleBackdrop
 
-/** The four tabs of the app, under PebbleTube's floating nav slab. */
+/**
+ * The five tabs of the app. Navigation is PebbleTube's: the standard slab or the floating pill
+ * at the bottom, and a rail down the left edge on a window wide enough to hold it.
+ */
 @Composable
 fun MainScaffold(graph: PinitGraph, navController: NavController) {
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -40,58 +48,93 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
 
     // The page is recorded so the bar can blur what is actually behind it, exactly as PebbleTube does.
     val backdrop = rememberPebbleBackdrop()
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+
+    @Composable
+    fun TabContent() {
+        when (tab) {
+            0 -> {
+                HomeScreen(
+                    graph = graph,
+                    onOpenPin = { navController.navigate(Routes.pin(it.id)) },
+                    onOpenSearch = { tab = 1 },
+                    onSearchTopic = {
+                        searchSeed = it
+                        tab = 1
+                    },
+                    onOpenActivity = { tab = 3 },
+                )
+            }
+            1 -> {
+                SearchScreen(
+                    graph = graph,
+                    seed = searchSeed,
+                    onOpenPin = { navController.navigate(Routes.pin(it.id)) },
+                    onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
+                    onOpenUser = { navController.navigate(Routes.user(it.username)) },
+                )
+            }
+            2 -> {
+                CreatePinScreen(graph = graph)
+            }
+            3 -> {
+                NotificationsScreen(
+                    graph = graph,
+                    onOpenPin = { navController.navigate(Routes.pin(it)) },
+                )
+            }
+            else -> {
+                ProfileScreen(
+                    graph = graph,
+                    onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
+                    onOpenPin = { navController.navigate(Routes.pin(it.id)) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenSaved = { navController.navigate(Routes.SAVED) },
+                    onOpenDownloads = { navController.navigate(Routes.DOWNLOADS) },
+                )
+            }
+        }
+    }
 
     PebblePage {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().pebbleBackdropSource(backdrop)) {
-                when (tab) {
-                    0 -> {
-                        HomeScreen(
-                            graph = graph,
-                            onOpenPin = { navController.navigate(Routes.pin(it.id)) },
-                            onOpenSearch = { tab = 1 },
-                            onSearchTopic = {
-                                searchSeed = it
-                                tab = 1
-                            },
+        if (wide) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                PebbleNavRail(
+                    items = tabs,
+                    selectedIndex = tab,
+                    onSelect = { tab = it },
+                    labels = graph.navLabels,
+                )
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().pebbleBackdropSource(backdrop)) {
+                    TabContent()
+                }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().pebbleBackdropSource(backdrop)) {
+                    TabContent()
+                }
+                when (graph.navStyle) {
+                    NavStyle.FLOATING -> {
+                        PebbleFloatingNavBar(
+                            items = tabs,
+                            selectedIndex = tab,
+                            onSelect = { tab = it },
+                            backdrop = backdrop,
+                            labels = graph.navLabels,
                         )
                     }
-                    1 -> {
-                        SearchScreen(
-                            graph = graph,
-                            seed = searchSeed,
-                            onOpenPin = { navController.navigate(Routes.pin(it.id)) },
-                            onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
-                            onOpenUser = { navController.navigate(Routes.user(it.username)) },
-                        )
-                    }
-                    2 -> {
-                        CreatePinScreen(graph = graph)
-                    }
-                    3 -> {
-                        NotificationsScreen(
-                            graph = graph,
-                            onOpenPin = { navController.navigate(Routes.pin(it)) },
-                        )
-                    }
-                    else -> {
-                        ProfileScreen(
-                            graph = graph,
-                            onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
-                            onOpenPin = { navController.navigate(Routes.pin(it.id)) },
-                            onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                            onOpenSaved = { navController.navigate(Routes.SAVED) },
-                            onOpenDownloads = { navController.navigate(Routes.DOWNLOADS) },
+                    NavStyle.STANDARD -> {
+                        PebbleNavBar(
+                            items = tabs,
+                            selectedIndex = tab,
+                            onSelect = { tab = it },
+                            backdrop = backdrop,
+                            labels = graph.navLabels,
                         )
                     }
                 }
             }
-            PebbleNavBar(
-                items = tabs,
-                selectedIndex = tab,
-                onSelect = { tab = it },
-                backdrop = backdrop,
-            )
         }
     }
 }

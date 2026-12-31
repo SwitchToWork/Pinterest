@@ -12,7 +12,10 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.pebblify.pinit.data.PinitSession
 import com.pebblify.pinit.data.PinterestClient
-import com.pebblify.pinit.ui.theme.ThemeChoice
+import com.pebblify.pinit.ui.FontChoice
+import com.pebblify.pinit.ui.NavLabels
+import com.pebblify.pinit.ui.NavStyle
+import com.pebblify.pinit.ui.theme.ThemeMode
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 
@@ -23,7 +26,16 @@ class PinitGraph(context: Context) {
     val session = PinitSession(prefs)
     val client = PinterestClient(session)
 
-    var themeChoice by mutableStateOf(ThemeChoice.fromName(prefs.getString(KEY_THEME, null)))
+    var themeMode by mutableStateOf(ThemeMode.fromName(prefs.getString(KEY_THEME, null)))
+        private set
+
+    var fontChoice by mutableStateOf(FontChoice.fromName(prefs.getString(KEY_FONT, null)))
+        private set
+
+    var navStyle by mutableStateOf(NavStyle.fromName(prefs.getString(KEY_NAV_STYLE, null)))
+        private set
+
+    var navLabels by mutableStateOf(NavLabels.fromName(prefs.getString(KEY_NAV_LABELS, null)))
         private set
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
@@ -43,13 +55,31 @@ class PinitGraph(context: Context) {
         prefs.edit().remove(KEY_RECENT).apply()
     }
 
-    fun setTheme(choice: ThemeChoice) {
-        themeChoice = choice
-        prefs.edit().putString(KEY_THEME, choice.name).apply()
+    fun setTheme(mode: ThemeMode) {
+        themeMode = mode
+        prefs.edit().putString(KEY_THEME, mode.name).apply()
+    }
+
+    fun setFont(choice: FontChoice) {
+        fontChoice = choice
+        prefs.edit().putString(KEY_FONT, choice.name).apply()
+    }
+
+    fun setNavStyle(style: NavStyle) {
+        navStyle = style
+        prefs.edit().putString(KEY_NAV_STYLE, style.name).apply()
+    }
+
+    fun setNavLabels(labels: NavLabels) {
+        navLabels = labels
+        prefs.edit().putString(KEY_NAV_LABELS, labels.name).apply()
     }
 
     private companion object {
         const val KEY_THEME = "theme"
+        const val KEY_FONT = "font"
+        const val KEY_NAV_STYLE = "nav_style"
+        const val KEY_NAV_LABELS = "nav_labels"
         const val KEY_RECENT = "recent_searches"
     }
 }

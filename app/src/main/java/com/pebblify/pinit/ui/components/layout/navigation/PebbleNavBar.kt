@@ -51,6 +51,7 @@ import com.pebblify.pinit.ui.pebble.PebbleType
 import com.pebblify.pinit.ui.pebble.glassTint
 import com.pebblify.pinit.ui.pebble.pebble
 import com.pebblify.pinit.ui.pebble.pebbleGlass
+import com.pebblify.pinit.ui.NavLabels
 import kotlin.math.roundToInt
 
 /** One tab of the bottom bar. */
@@ -77,6 +78,7 @@ fun PebbleNavBar(
     modifier: Modifier = Modifier,
     backdrop: LayerBackdrop? = null,
     glassFrozen: () -> Boolean = { false },
+    labels: NavLabels = NavLabels.ALWAYS,
 ) {
     val pal = pebble
     val shape = RoundedCornerShape(PebbleDim.pill)
@@ -159,6 +161,7 @@ fun PebbleNavBar(
                     name = entry.label,
                     selected = index == selectedIndex,
                     highlighted = index == activeIndex,
+                    showsLabel = labels.shows(index == selectedIndex),
                     onClick = { onSelect(index) },
                 )
             }
@@ -177,6 +180,7 @@ private fun androidx.compose.foundation.layout.RowScope.PebbleNavItem(
     selected: Boolean,
     onClick: () -> Unit,
     highlighted: Boolean = selected,
+    showsLabel: Boolean = true,
 ) {
     val pal = pebble
     val active = selected || highlighted
@@ -205,14 +209,150 @@ private fun androidx.compose.foundation.layout.RowScope.PebbleNavItem(
                 tint = tint,
                 modifier = Modifier.size(23.dp),
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = name,
-                style = PebbleType.tab,
-                color = tint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showsLabel) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = name,
+                    style = PebbleType.tab,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+
+/**
+ * The floating style: a smaller pill floating above the page, the chosen tab carrying the
+ * accent's wash, and the same glass as the standard slab.
+ */
+@Composable
+fun PebbleFloatingNavBar(
+    items: List<PebbleNavEntry>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    backdrop: LayerBackdrop? = null,
+    labels: NavLabels = NavLabels.ALWAYS,
+) {
+    val pal = pebble
+    val shape = RoundedCornerShape(PebbleDim.pill)
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 44.dp, vertical = 10.dp)
+                .height(64.dp)
+                .pebbleGlass(
+                    backdrop = backdrop,
+                    shape = shape,
+                    tint = glassTint(pal),
+                    border = pal.hair.copy(alpha = 0.9f),
+                ).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items.forEachIndexed { index, entry ->
+            val active = index == selectedIndex
+            val fill by animateColorAsState(if (active) pal.soft else Color.Transparent, tween(160), label = "floatFill")
+            val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, tween(160), label = "floatTint")
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(PebbleDim.pill))
+                        .background(fill)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) },
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = entry.icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    if (labels.shows(active)) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = entry.label,
+                            style = PebbleType.tab,
+                            color = tint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The navigation rail, for a window wide enough to hold it: the same tabs in a column down
+ * the left edge, the chosen one carrying the accent's wash.
+ */
+@Composable
+fun PebbleNavRail(
+    items: List<PebbleNavEntry>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    labels: NavLabels = NavLabels.ALWAYS,
+) {
+    val pal = pebble
+    Column(
+        modifier =
+            modifier
+                .padding(horizontal = 10.dp, vertical = 16.dp)
+                .clip(RoundedCornerShape(PebbleDim.card))
+                .background(pal.card)
+                .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items.forEachIndexed { index, entry ->
+            val active = index == selectedIndex
+            val fill by animateColorAsState(if (active) pal.soft else Color.Transparent, tween(160), label = "railFill")
+            val tint by animateColorAsState(if (active) pal.accentDeep else pal.muted, tween(160), label = "railTint")
+            Column(
+                modifier =
+                    Modifier
+                        .width(76.dp)
+                        .clip(RoundedCornerShape(PebbleDim.panel))
+                        .background(fill)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) },
+                        ).padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    imageVector = entry.icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp),
+                )
+                if (labels.shows(active)) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = entry.label,
+                        style = PebbleType.tab,
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
