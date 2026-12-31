@@ -92,7 +92,9 @@ fun PeopleScreen(
                                         selected = isFollowed,
                                         icon = if (isFollowed) PebblifyIcons.Check else PebblifyIcons.PersonAdd,
                                         onClick = {
-                                            scope.launch {
+                                            if (!graph.loggedIn) {
+                                                followed[user.username] = graph.toggleLocalFollow(user.username)
+                                            } else scope.launch {
                                                 val target = !isFollowed
                                                 runCatching { graph.client.followUser(user.id, target) }
                                                     .onSuccess { followed[user.username] = target }

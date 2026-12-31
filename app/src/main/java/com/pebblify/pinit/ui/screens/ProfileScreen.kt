@@ -202,7 +202,10 @@ fun UserScreen(
                         ProfileHeader(
                             user = loaded,
                             onFollow = {
-                                if (!followBusy && loaded.id.isNotBlank()) {
+                                if (!graph.loggedIn) {
+                                    // No account: the follow is kept on the device.
+                                    following = graph.toggleLocalFollow(loaded.username)
+                                } else if (!followBusy && loaded.id.isNotBlank()) {
                                     followBusy = true
                                     scope.launch {
                                         try {

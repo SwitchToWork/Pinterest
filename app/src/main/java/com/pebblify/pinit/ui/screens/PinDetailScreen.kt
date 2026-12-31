@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.PinCache
 import com.pebblify.pinit.ui.PinViewStyle
 import com.pebblify.pinit.ui.components.CreativePinCard
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -125,11 +126,15 @@ fun PinDetailScreen(
         loading = true
         error = null
         try {
-            val loaded = graph.client.pin(pinId)
+            // Signed out Pinterest answers 404 to the closeup call; the pin the feed already
+            // showed is used instead, so a pin still opens without an account.
+            val loaded =
+                runCatching { graph.client.pin(pinId) }
+                    .getOrElse { failure -> PinCache.get(pinId) ?: throw failure }
             pin = loaded
             // Pinterest keeps a "Recently viewed" history; this one is kept on the device.
             graph.addRecentPin(loaded)
-            liked = loaded.liked
+            liked = if (graph.loggedIn) loaded.liked else loaded.id in graph.localLikes()
             loading = false
             val aggregated = loaded.aggregatedPinId
             if (aggregated != null) {
@@ -271,7 +276,14 @@ fun PinDetailScreen(
                                         if (graph.loggedIn) {
                                             showSave = true
                                         } else {
-                                            Toast.makeText(context, "Sign in to save Pins", Toast.LENGTH_SHORT).show()
+                                            // No account: the pin is kept on the device instead.
+                                            val now = graph.toggleLocalSave(loaded)
+                                            Toast
+                                                .makeText(
+                                                    context,
+                                                    if (now) "Saved on this device" else "Removed from this device",
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
                                         }
                                     },
                                     leading = PebblifyIcons.Add,
@@ -301,14 +313,18 @@ fun PinDetailScreen(
                                     selected = liked,
                                     icon = if (liked) PebblifyIcons.HeartFilled else PebblifyIcons.Heart,
                                     onClick = {
-                                        scope.launch {
-                                            try {
-                                                graph.client.likePin(loaded.id, !liked)
-                                                liked = !liked
-                                            } catch (e: Exception) {
-                                                Toast
-                                                    .makeText(context, e.message ?: "Could not update the like", Toast.LENGTH_SHORT)
-                                                    .show()
+                                        if (!graph.loggedIn) {
+                                            liked = graph.toggleLocalLike(loaded.id)
+                                        } else {
+                                            scope.launch {
+                                                try {
+                                                    graph.client.likePin(loaded.id, !liked)
+                                                    liked = !liked
+                                                } catch (e: Exception) {
+                                                    Toast
+                                                        .makeText(context, e.message ?: "Could not update the like", Toast.LENGTH_SHORT)
+                                                        .show()
+                                                }
                                             }
                                         }
                                     },

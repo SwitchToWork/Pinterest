@@ -595,3 +595,36 @@ fun BoardScreen(
         )
     }
 }
+
+/**
+ * The Saved page signed out: the pins kept on this device, in the same grid the rest of the app
+ * uses, so saving works without an account.
+ */
+@Composable
+fun LocalSavedScreen(
+    graph: PinitGraph,
+    onBack: () -> Unit,
+    onOpenPin: (String) -> Unit,
+) {
+    var pins by remember { mutableStateOf(graph.localSaves()) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        PebbleTopBar(title = "Saved", onBack = onBack)
+        if (pins.isEmpty()) {
+            EmptyBox(
+                title = "Nothing saved yet",
+                message = "Tap Save on any pin and it is kept on this device, with or without an account.",
+            )
+        } else {
+            PinGridFor(
+                graph = graph,
+                pins = pins,
+                onOpen = {
+                    // A pin saved here may be gone from Pinterest's own list; keep it in reach.
+                    onOpenPin(it.id)
+                },
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            )
+        }
+    }
+}

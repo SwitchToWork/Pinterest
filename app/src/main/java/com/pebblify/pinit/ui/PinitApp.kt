@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui
 
+import com.pebblify.pinit.ui.screens.LocalSavedScreen
 import com.pebblify.pinit.ui.screens.onboarding.OnboardingScreen
 import com.pebblify.pinit.ui.screens.AccountScreen
 import com.pebblify.pinit.ui.pebble.PebblePage
@@ -285,10 +286,10 @@ fun PinitApp() {
                 composable(Routes.SAVED) {
                     PebblePage {
                     if (!graph.loggedIn) {
-                        SignInPrompt(
-                            title = "Saved",
-                            message = "Sign in to see the boards you have made and what is on them.",
-                            onSignIn = { navController.navigate(Routes.LOGIN) },
+                        LocalSavedScreen(
+                            graph = graph,
+                            onBack = { navController.popBackStack() },
+                            onOpenPin = { navController.navigate(Routes.pin(it)) },
                         )
                     } else
                     SavedScreen(

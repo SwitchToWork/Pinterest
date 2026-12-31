@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.components
 
+import com.pebblify.pinit.ui.PinCache
 import com.pebblify.pinit.ui.PinViewStyle
 import com.pebblify.pinit.PinitGraph
 import coil3.request.crossfade
@@ -202,7 +203,14 @@ fun CreativePinGrid(
         verticalItemSpacing = 12.dp,
     ) {
         items(pins, key = { it.id }) { pin ->
-            CreativePinCard(pin = pin, onClick = { onOpen(pin) }, onSave = onSave?.let { save -> { save(pin) } })
+            CreativePinCard(
+                pin = pin,
+                onClick = {
+                    PinCache.put(pin)
+                    onOpen(pin)
+                },
+                onSave = onSave?.let { save -> { save(pin) } },
+            )
         }
         if (footer != null) {
             item(span = StaggeredGridItemSpan.FullLine) { footer() }
@@ -238,7 +246,10 @@ fun PinGridFor(
     } else {
         PinGrid(
             pins = pins,
-            onOpen = onOpen,
+            onOpen = { pin ->
+                PinCache.put(pin)
+                onOpen(pin)
+            },
             modifier = modifier,
             contentPadding = contentPadding,
             footer = footer,

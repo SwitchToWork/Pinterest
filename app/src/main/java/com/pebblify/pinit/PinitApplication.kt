@@ -87,6 +87,82 @@ class PinitGraph(context: Context) {
         prefs.edit().remove(KEY_RECENT).apply()
     }
 
+    // ---------------------------------------------------------------- what works without an account
+
+    /** Pins saved on this device while signed out: the Saved tab's own list. */
+    fun localSaves(): List<Pin> =
+        prefs
+            .getString(KEY_LOCAL_SAVES, "")
+            .orEmpty()
+            .split("\n")
+            .filter { it.isNotBlank() }
+            .mapNotNull { line ->
+                val p = line.split("\t")
+                if (p.size < 4) null else localPin(p[0], p[1], p[2], p[3])
+            }
+
+    fun isSavedLocally(id: String): Boolean = localSaves().any { it.id == id }
+
+    /** Saves or unsaves a pin on the device; returns whether it is saved now. */
+    fun toggleLocalSave(pin: Pin): Boolean {
+        val current = localSaves()
+        val saved = current.any { it.id == pin.id }
+        val next =
+            if (saved) {
+                current.filterNot { it.id == pin.id }
+            } else {
+                listOf(pin) + current
+            }
+        prefs
+            .edit()
+            .putString(
+                KEY_LOCAL_SAVES,
+                next.joinToString("\n") { "${it.id}\t${it.imageUrl}\t${it.title}\t${it.pinnerUsername}" },
+            ).apply()
+        return !saved
+    }
+
+    /** Pins liked on this device while signed out. */
+    fun localLikes(): Set<String> = prefs.getStringSet(KEY_LOCAL_LIKES, emptySet()).orEmpty()
+
+    fun toggleLocalLike(id: String): Boolean {
+        val likes = localLikes().toMutableSet()
+        val liked = if (id in likes) !likes.remove(id) else likes.add(id)
+        prefs.edit().putStringSet(KEY_LOCAL_LIKES, likes).apply()
+        return liked
+    }
+
+    /** Accounts followed on this device while signed out. */
+    fun localFollows(): Set<String> = prefs.getStringSet(KEY_LOCAL_FOLLOWS, emptySet()).orEmpty()
+
+    fun toggleLocalFollow(username: String): Boolean {
+        val follows = localFollows().toMutableSet()
+        val now = if (username in follows) !follows.remove(username) else follows.add(username)
+        prefs.edit().putStringSet(KEY_LOCAL_FOLLOWS, follows).apply()
+        return now
+    }
+
+    private fun localPin(id: String, imageUrl: String, title: String, pinner: String): Pin =
+        Pin(
+            id = id,
+            title = title,
+            description = "",
+            imageUrl = imageUrl,
+            originalUrl = imageUrl,
+            width = 0,
+            height = 0,
+            link = null,
+            color = null,
+            pinnerName = pinner,
+            pinnerUsername = pinner,
+            pinnerAvatar = null,
+            boardName = null,
+            saves = 0,
+            comments = 0,
+            aggregatedPinId = null,
+            isVideo = false,
+        )
+
     /** The pins this device has opened, newest first — Pinterest's "Recently viewed". */
     fun recentPins(): List<RecentPin> =
         prefs
@@ -155,6 +231,9 @@ class PinitGraph(context: Context) {
         const val KEY_GUEST = "guest"
         const val KEY_RECENT_PINS = "recent_pins"
         const val KEY_ONBOARDED = "onboarded"
+        const val KEY_LOCAL_SAVES = "local_saves"
+        const val KEY_LOCAL_LIKES = "local_likes"
+        const val KEY_LOCAL_FOLLOWS = "local_follows"
         const val KEY_RECENT = "recent_searches"
     }
 }
