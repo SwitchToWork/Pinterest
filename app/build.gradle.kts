@@ -16,10 +16,22 @@ android {
         applicationId = "com.pebblify.pinit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // One committed key for every build, the way PebbleTube ships release.keystore: without a fixed
+    // key each CI run mints a new debug key and Android refuses the next APK over the last one.
+    // The file is public; its password is not a secret anyone needs to keep.
+    signingConfigs {
+        create("pinit") {
+            storeFile = rootDir.resolve("release.keystore")
+            storePassword = "pinit-pass"
+            keyAlias = "pinit"
+            keyPassword = "pinit-pass"
         }
     }
 
@@ -28,6 +40,7 @@ android {
             applicationIdSuffix = ".debug"
             isDebuggable = true
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("pinit")
         }
         release {
             isDebuggable = false
@@ -37,9 +50,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Signed with the debug key until a release keystore is committed: an unsigned APK
-            // cannot be installed at all.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("pinit")
         }
     }
 
