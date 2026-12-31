@@ -52,6 +52,38 @@ data class Pin(
     val webUrl: String get() = "https://www.pinterest.com/pin/$id/"
 }
 
+/** The signed-in account's own settings — what Pinterest's settings page edits. */
+data class UserSettings(
+    val username: String,
+    val firstName: String,
+    val lastName: String,
+    val about: String,
+    val location: String,
+    val website: String,
+    val country: String,
+    val locale: String,
+    val email: String,
+    val excludeFromSearch: Boolean,
+    val accountType: String,
+) {
+    val fullName: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+}
+
+internal fun parseUserSettings(o: JsonObject): UserSettings =
+    UserSettings(
+        username = o.str("username").orEmpty(),
+        firstName = o.str("first_name").orEmpty(),
+        lastName = o.str("last_name").orEmpty(),
+        about = o.str("about").orEmpty(),
+        location = o.str("location").orEmpty(),
+        website = o.str("website_url")?.takeIf { it.isNotBlank() } ?: o.str("domain_url").orEmpty(),
+        country = o.str("country").orEmpty(),
+        locale = o.str("locale").orEmpty(),
+        email = o.str("email").orEmpty(),
+        excludeFromSearch = o.bool("exclude_from_search") ?: false,
+        accountType = o.str("account_type").orEmpty(),
+    )
+
 data class Board(
     val id: String,
     val name: String,

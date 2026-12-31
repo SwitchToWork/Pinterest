@@ -375,6 +375,48 @@ class PinterestClient(private val session: PinitSession) {
         return parseBoard(data) ?: throw PinitException("The board could not be created")
     }
 
+    // ---------------------------------------------------------------- account
+
+    /**
+     * The signed-in account's own settings, the page Pinterest's settings screen edits
+     * (`UserSettingsResource/get`): name, username, about, location, website and the rest.
+     */
+    suspend fun userSettings(): UserSettings {
+        val response = resource("UserSettingsResource", "get", buildJsonObject { }, "/settings/profile/")
+        val data = response["data"] as? JsonObject
+            ?: throw PinitException("Pinterest did not send your account settings")
+        return parseUserSettings(data)
+    }
+
+    /**
+     * Saves the profile back through `UserSettingsResource/update`, the call Pinterest's own
+     * settings form makes. Only the fields given are sent, so an untouched one keeps its value.
+     */
+    suspend fun updateProfile(
+        firstName: String? = null,
+        lastName: String? = null,
+        username: String? = null,
+        about: String? = null,
+        location: String? = null,
+        website: String? = null,
+        excludeFromSearch: Boolean? = null,
+    ): UserSettings {
+        val options =
+            buildJsonObject {
+                if (firstName != null) put("first_name", firstName)
+                if (lastName != null) put("last_name", lastName)
+                if (username != null) put("username", username)
+                if (about != null) put("about", about)
+                if (location != null) put("location", location)
+                if (website != null) put("website_url", website)
+                if (excludeFromSearch != null) put("exclude_from_search", excludeFromSearch)
+            }
+        val response = resource("UserSettingsResource", "update", options, "/settings/profile/", post = true)
+        val data = response["data"] as? JsonObject
+            ?: throw PinitException("Pinterest did not confirm the change")
+        return parseUserSettings(data)
+    }
+
     // ---------------------------------------------------------------- users
 
     suspend fun user(username: String): User {

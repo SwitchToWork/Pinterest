@@ -73,6 +73,7 @@ fun ProfileScreen(
     onOpenSaved: () -> Unit,
     onOpenDownloads: () -> Unit = {},
     onOpenPeople: (Boolean) -> Unit = {},
+    onOpenEditProfile: () -> Unit = {},
 ) {
     var user by remember { mutableStateOf<User?>(null) }
     var boards by remember { mutableStateOf(listOf<Board>()) }
@@ -139,6 +140,7 @@ fun ProfileScreen(
                         onOpenSaved = onOpenSaved,
                         onOpenDownloads = onOpenDownloads,
                         onOpenPeople = onOpenPeople,
+                        onOpenEditProfile = onOpenEditProfile,
                     )
                 }
             }
@@ -350,6 +352,15 @@ private fun ProfileBoards(
                 user = user,
                 onFollowers = { onOpenPeople(true) },
                 onFollowing = { onOpenPeople(false) },
+            )
+        }
+        item(span = StaggeredGridItemSpan.FullLine) {
+            PebbleNavRow(
+                title = "Edit profile",
+                subtitle = "Name, username, about, location and website",
+                icon = PebblifyIcons.Edit,
+                chevron = true,
+                onClick = onOpenEditProfile,
             )
         }
         item(span = StaggeredGridItemSpan.FullLine) {

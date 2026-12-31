@@ -36,6 +36,7 @@ import com.pebblify.pinit.ui.screens.PinDetailScreen
 import com.pebblify.pinit.ui.screens.AppearanceScreen
 import com.pebblify.pinit.ui.screens.AppIconScreen
 import com.pebblify.pinit.ui.screens.CollageScreen
+import com.pebblify.pinit.ui.screens.EditProfileScreen
 import com.pebblify.pinit.ui.screens.CreateBoardScreen
 import com.pebblify.pinit.ui.screens.DownloadsScreen
 import com.pebblify.pinit.ui.screens.PeopleScreen
@@ -71,6 +72,7 @@ object Routes {
     const val DIAGNOSTICS = "diagnostics"
     const val SHAPES = "shapes"
     const val APP_ICON = "app-icon"
+    const val EDIT_PROFILE = "edit-profile"
     const val COLLAGE = "collage"
     const val CREATE_BOARD = "create-board"
 
@@ -232,6 +234,9 @@ fun PinitApp() {
                 composable(Routes.UPDATE) { UpdateScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SHAPES) { ShapesScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.APP_ICON) { AppIconScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.EDIT_PROFILE) {
+                    EditProfileScreen(graph = graph, onBack = { navController.popBackStack() })
+                }
                 composable(Routes.COLLAGE) {
                     CollageScreen(graph = graph, onBack = { navController.popBackStack() })
                 }

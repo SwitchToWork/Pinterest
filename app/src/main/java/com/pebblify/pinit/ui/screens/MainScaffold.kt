@@ -135,6 +135,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onOpenSaved = { navController.navigate(Routes.SAVED) },
                     onOpenDownloads = { navController.navigate(Routes.DOWNLOADS) },
+                    onOpenEditProfile = { navController.navigate(Routes.EDIT_PROFILE) },
                     onOpenPeople = { followers ->
                         navController.navigate(Routes.people(graph.session.username, followers))
                     },

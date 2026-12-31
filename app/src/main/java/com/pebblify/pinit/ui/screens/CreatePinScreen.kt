@@ -544,7 +544,7 @@ fun CreatePinScreen(graph: PinitGraph) {
  * text goes, and — when there is a limit — the count under it, as Pinterest shows them.
  */
 @Composable
-private fun CreateField(
+internal fun CreateField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
