@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
@@ -177,6 +178,12 @@ fun HomeScreen(
             Spacer(Modifier.height(8.dp))
         },
     ) { topPadding ->
+        // Pinterest's pull to refresh: dragging the feed down from the top asks for a fresh page.
+        PullToRefreshBox(
+            isRefreshing = state.loading && state.started && state.items.isNotEmpty(),
+            onRefresh = { scope.launch { state.refresh() } },
+            modifier = Modifier.fillMaxSize(),
+        ) {
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.items.isEmpty() && state.error != null -> {
@@ -218,6 +225,7 @@ fun HomeScreen(
                     )
                 }
             }
+        }
         }
     }
 

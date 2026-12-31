@@ -1,5 +1,11 @@
 package com.pebblify.pinit.ui.screens
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import com.pebblify.pinit.ui.pebble.PebblifyIcons
+import com.pebblify.pinit.ui.pebble.PebblePill
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,12 +44,18 @@ fun PeopleScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // Whose Follow button is on, by username: a list has no other way to know who is followed.
+    val followed = remember { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(username, followers, reload) {
         loading = true
         error = null
         try {
             users = if (followers) graph.client.followers(username) else graph.client.following(username)
+            // A following list starts with everyone followed; a followers list starts unknown, so
+            // each row offers Follow until it is tapped.
+            users.forEach { followed[it.username] = !followers }
         } catch (e: Exception) {
             error = e.message ?: "Could not load this list"
         }
@@ -63,12 +75,40 @@ fun PeopleScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(users, key = { it.username }) { user ->
+                        val isFollowed = followed[user.username] == true
                         PebbleNavRow(
                             leading = { Avatar(url = user.avatar, name = user.displayName) },
                             title = user.displayName,
-                            subtitle = "@${user.username} · ${user.followers} followers",
+                            subtitle =
+                                "@${user.username} · ${user.followers} followers" +
+                                    (user.about.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""),
+                            trailing = {
+                                if (user.username != graph.session.username && user.id.isNotBlank()) {
+                                    PebblePill(
+                                        text = if (isFollowed) "Following" else "Follow",
+                                        selected = isFollowed,
+                                        icon = if (isFollowed) PebblifyIcons.Check else PebblifyIcons.PersonAdd,
+                                        onClick = {
+                                            scope.launch {
+                                                val target = !isFollowed
+                                                runCatching { graph.client.followUser(user.id, target) }
+                                                    .onSuccess { followed[user.username] = target }
+                                                    .onFailure {
+                                                        Toast
+                                                            .makeText(
+                                                                context,
+                                                                it.message ?: "Could not update the follow",
+                                                                Toast.LENGTH_SHORT,
+                                                            ).show()
+                                                    }
+                                            }
+                                        },
+                                    )
+                                }
+                            },
                             chevron = true,
                             onClick = { scope.launch { onOpenUser(user.username) } },
                         )
