@@ -270,111 +270,7 @@ fun PinDetailScreen(
                             Spacer(Modifier.height(12.dp))
                         }
 
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                PebbleActionButton(
-                                    text = "Save",
-                                    onClick = {
-                                        if (graph.loggedIn) {
-                                            showSave = true
-                                        } else {
-                                            // No account: the pin goes on a board kept on this device.
-                                            showLocalBoards = true
-                                        }
-                                    },
-                                    leading = PebblifyIcons.Add,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (!loaded.link.isNullOrBlank()) {
-                                    Spacer(Modifier.width(10.dp))
-                                    // The same height and shape as Save — a tonal action beside it.
-                                    PebbleActionButton(
-                                        text = "Visit link",
-                                        leading = PebblifyIcons.ArrowOutward,
-                                        tonal = true,
-                                        onClick = { uriHandler.openUri(loaded.link) },
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                // One pill for each action, so Like, Share and Download read as one
-                                // set instead of a pill beside two bare circles.
-                                PebblePill(
-                                    text = if (liked) "Liked" else "Like",
-                                    selected = liked,
-                                    icon = if (liked) PebblifyIcons.HeartFilled else PebblifyIcons.Heart,
-                                    onClick = {
-                                        if (!graph.loggedIn) {
-                                            liked = graph.toggleLocalLike(loaded.id)
-                                        } else {
-                                            scope.launch {
-                                                try {
-                                                    graph.client.likePin(loaded.id, !liked)
-                                                    liked = !liked
-                                                } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-                                                    Toast
-                                                        .makeText(context, e.message ?: "Could not update the like", Toast.LENGTH_SHORT)
-                                                        .show()
-                                                }
-                                            }
-                                        }
-                                    },
-                                )
-                                PebblePill(
-                                    text = "Share",
-                                    icon = PebblifyIcons.Share,
-                                    onClick = {
-                                        val send =
-                                            Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, loaded.webUrl)
-                                            }
-                                        context.startActivity(Intent.createChooser(send, "Share pin"))
-                                    },
-                                )
-                                PebblePill(
-                                    text = "Download",
-                                    icon = PebblifyIcons.Download,
-                                    onClick = {
-                                        if (loaded.slides().size > 1) showSlides = true else showDownload = true
-                                    },
-                                )
-                                if (loaded.pinnerUsername == graph.session.username) {
-                                    PebblePill(
-                                        text = "Delete",
-                                        icon = PebblifyIcons.Trash,
-                                        onClick = {
-                                            if (!deleting) {
-                                                deleting = true
-                                                scope.launch {
-                                                    try {
-                                                        graph.client.deletePin(loaded.id)
-                                                        onBack()
-                                                    } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-                                                        Toast
-                                                            .makeText(context, e.message ?: "Could not delete the pin", Toast.LENGTH_SHORT)
-                                                            .show()
-                                                    }
-                                                    deleting = false
-                                                }
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                        
 
                         item {
                             PebbleSectionLabel(
@@ -511,6 +407,117 @@ fun PinDetailScreen(
                     }
                 }
             }
+        }
+        // The pin's actions sit at the foot of the screen, in thumb reach, instead of part way
+        // down the scroll: Save, Visit link, Like, Share and Download are all one-handed.
+        val barPin = pin
+        if (barPin != null) {
+            val loaded = barPin
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PebbleActionButton(
+                                    text = "Save",
+                                    onClick = {
+                                        if (graph.loggedIn) {
+                                            showSave = true
+                                        } else {
+                                            // No account: the pin goes on a board kept on this device.
+                                            showLocalBoards = true
+                                        }
+                                    },
+                                    leading = PebblifyIcons.Add,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (!loaded.link.isNullOrBlank()) {
+                                    Spacer(Modifier.width(10.dp))
+                                    // The same height and shape as Save — a tonal action beside it.
+                                    PebbleActionButton(
+                                        text = "Visit link",
+                                        leading = PebblifyIcons.ArrowOutward,
+                                        tonal = true,
+                                        onClick = { uriHandler.openUri(loaded.link) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                // One pill for each action, so Like, Share and Download read as one
+                                // set instead of a pill beside two bare circles.
+                                PebblePill(
+                                    text = if (liked) "Liked" else "Like",
+                                    selected = liked,
+                                    icon = if (liked) PebblifyIcons.HeartFilled else PebblifyIcons.Heart,
+                                    onClick = {
+                                        if (!graph.loggedIn) {
+                                            liked = graph.toggleLocalLike(loaded.id)
+                                        } else {
+                                            scope.launch {
+                                                try {
+                                                    graph.client.likePin(loaded.id, !liked)
+                                                    liked = !liked
+                                                } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+                                                    Toast
+                                                        .makeText(context, e.message ?: "Could not update the like", Toast.LENGTH_SHORT)
+                                                        .show()
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
+                                PebblePill(
+                                    text = "Share",
+                                    icon = PebblifyIcons.Share,
+                                    onClick = {
+                                        val send =
+                                            Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, loaded.webUrl)
+                                            }
+                                        context.startActivity(Intent.createChooser(send, "Share pin"))
+                                    },
+                                )
+                                PebblePill(
+                                    text = "Download",
+                                    icon = PebblifyIcons.Download,
+                                    onClick = {
+                                        if (loaded.slides().size > 1) showSlides = true else showDownload = true
+                                    },
+                                )
+                                if (loaded.pinnerUsername == graph.session.username) {
+                                    PebblePill(
+                                        text = "Delete",
+                                        icon = PebblifyIcons.Trash,
+                                        onClick = {
+                                            if (!deleting) {
+                                                deleting = true
+                                                scope.launch {
+                                                    try {
+                                                        graph.client.deletePin(loaded.id)
+                                                        onBack()
+                                                    } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+                                                        Toast
+                                                            .makeText(context, e.message ?: "Could not delete the pin", Toast.LENGTH_SHORT)
+                                                            .show()
+                                                    }
+                                                    deleting = false
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                                    }
         }
     }
 
