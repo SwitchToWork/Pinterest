@@ -1,5 +1,6 @@
 package com.pebblify.pinit.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -11,6 +12,7 @@ data class Page<T>(
 )
 
 /** A pin, in the small shape every grid and closeup needs. */
+@Immutable
 data class Pin(
     val id: String,
     val title: String,

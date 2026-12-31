@@ -97,6 +97,9 @@ fun HomeScreen(
     var topic by remember { mutableIntStateOf(HomeFeedCache.topic) }
     var showViewSheet by remember { mutableStateOf(false) }
     var saveTarget by remember { mutableStateOf<Pin?>(null) }
+    // Remembered, so the grid's items are not handed a new lambda on every recomposition.
+    val openPin = remember { { pin: Pin -> onOpenPin(pin) } }
+    val savePin = remember { { pin: Pin -> saveTarget = pin } }
 
     LaunchedEffect(Unit) {
         if (!state.started) state.refresh()
@@ -195,8 +198,8 @@ fun HomeScreen(
                     if (graph.pinView == PinViewStyle.CREATIVE) {
                         CreativePinGrid(
                             pins = state.items,
-                            onOpen = onOpenPin,
-                            onSave = { saveTarget = it },
+                            onOpen = openPin,
+                            onSave = savePin,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = padding,
                             footer = { FeedFooter(state = state, scope = scope) },

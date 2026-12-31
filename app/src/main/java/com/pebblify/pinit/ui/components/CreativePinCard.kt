@@ -1,5 +1,8 @@
 package com.pebblify.pinit.ui.components
 
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,9 +80,10 @@ fun CreativePinCard(
     var tint by remember(pin.id) { mutableStateOf(CreativeTints[seed % CreativeTints.size]) }
 
     // The picture's own colour, once it has been read; the card repaints when it lands.
+    val context = LocalContext.current
     LaunchedEffect(pin.id) {
         val url = pin.imageUrl.ifBlank { pin.originalUrl }
-        if (url.isNotBlank()) PinColors.dominant(url)?.let { tint = it }
+        if (url.isNotBlank()) PinColors.dominant(context, url)?.let { tint = it }
     }
 
     // The whole picture, at its own shape: a tall pin is a tall picture, a wide one is wide.
@@ -96,7 +100,16 @@ fun CreativePinCard(
                     .clickable(onClick = onClick),
         ) {
             AsyncImage(
-                model = pin.imageUrl.ifBlank { pin.originalUrl },
+                // No crossfade on a note: during a fling a dozen fading pictures are work nothing
+                // sees, and it was a good part of the jitter.
+                model =
+                    remember(pin.id) {
+                        ImageRequest
+                            .Builder(context)
+                            .data(pin.imageUrl.ifBlank { pin.originalUrl })
+                            .crossfade(false)
+                            .build()
+                    },
                 contentDescription = pin.title.ifBlank { "Pin" },
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxWidth().aspectRatio(ratio),

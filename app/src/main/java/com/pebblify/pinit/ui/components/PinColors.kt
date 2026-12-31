@@ -1,56 +1,47 @@
 package com.pebblify.pinit.ui.components
 
+import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.ColorUtils
-import com.pebblify.pinit.data.PinterestClient
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 /**
  * The dominant colour of a Pin's picture — the colour a creative note is painted with, so the
  * note is the colour of what it holds, the way the demo's notes are.
  *
- * It is PebbleTube's artwork sampling: the picture is shrunk to 24×24, its pixels are bucketed by
- * hue in 15° steps with greys and near-whites dropped, and the heaviest bucket's mean colour wins.
- * A picture with no colour at all (a grey or black one) falls back to its own mean, and the result
- * is kept dark enough for white text to read on it.
+ * The picture is read through the app's own image loader (Coil), at 24×24, so it comes out of the
+ * same disk and memory cache the picture on screen came from: no second download, no connection of
+ * its own, and nothing that competes with the scroll. Its pixels are bucketed by hue in 15° steps
+ * with greys and near-whites dropped, and the heaviest bucket's mean colour wins — PebbleTube's
+ * artwork sampling. A picture with no colour at all falls back to its own mean, and the result is
+ * kept in the band where white text reads on it.
  */
 object PinColors {
     private val cache = ConcurrentHashMap<String, Int>()
 
-    private val client =
-        OkHttpClient
-            .Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .build()
-
     /** The colour of [url]'s picture, or null when it cannot be fetched or read. */
-    suspend fun dominant(url: String): Color? =
+    suspend fun dominant(context: Context, url: String): Color? =
         withContext(Dispatchers.IO) {
             cache[url]?.let { return@withContext Color(it) }
             val colour =
                 runCatching {
-                    val bytes =
-                        client
-                            .newCall(
-                                Request
-                                    .Builder()
-                                    .url(url)
-                                    .header("User-Agent", PinterestClient.USER_AGENT)
-                                    .header("Referer", "https://www.pinterest.com/")
-                                    .build(),
-                            ).execute()
-                            .use { response -> if (response.isSuccessful) response.body?.bytes() else null }
-                            ?: return@runCatching null
-                    val options = BitmapFactory.Options().apply { inSampleSize = 8 }
-                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return@runCatching null
+                    val request =
+                        ImageRequest
+                            .Builder(context)
+                            .data(url)
+                            .size(24)
+                            .allowHardware(false)
+                            .build()
+                    val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image
+                        ?: return@runCatching null
+                    val bitmap = image.toBitmap()
                     compute(bitmap).also { bitmap.recycle() }
                 }.getOrNull() ?: return@withContext null
             cache[url] = colour
@@ -59,7 +50,7 @@ object PinColors {
 
     private fun compute(bitmap: Bitmap): Int {
         val size = 24
-        val scaled = Bitmap.createScaledBitmap(bitmap, size, size, true)
+        val scaled = if (bitmap.width == size && bitmap.height == size) bitmap else Bitmap.createScaledBitmap(bitmap, size, size, true)
         val pixels = IntArray(size * size)
         scaled.getPixels(pixels, 0, size, 0, 0, size, size)
         if (scaled !== bitmap) scaled.recycle()
@@ -96,17 +87,14 @@ object PinColors {
             }
         // White text sits on the note, so the colour is kept in the band where it reads.
         ColorUtils.RGBToHSL(rgb[0], rgb[1], rgb[2], hsl)
-        val tuned =
-            if (hsl[1] < 0.18f) {
-                // A grey picture gets a dark, slightly cool note rather than a pale one.
-                hsl[2] = hsl[2].coerceIn(0.22f, 0.36f)
-                hsl[1] = 0.12f
-                hsl
-            } else {
-                hsl[2] = hsl[2].coerceIn(0.28f, 0.52f)
-                hsl[1] = hsl[1].coerceIn(0.28f, 0.72f)
-                hsl
-            }
-        return ColorUtils.HSLToColor(tuned)
+        if (hsl[1] < 0.18f) {
+            // A grey picture gets a dark, slightly cool note rather than a pale one.
+            hsl[1] = 0.12f
+            hsl[2] = hsl[2].coerceIn(0.22f, 0.36f)
+        } else {
+            hsl[1] = hsl[1].coerceIn(0.28f, 0.72f)
+            hsl[2] = hsl[2].coerceIn(0.28f, 0.52f)
+        }
+        return ColorUtils.HSLToColor(hsl)
     }
 }
