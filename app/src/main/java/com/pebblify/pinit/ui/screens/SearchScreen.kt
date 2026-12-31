@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
@@ -180,7 +181,30 @@ fun SearchScreen(
                                                     Modifier
                                                         .width(104.dp)
                                                         .clip(RoundedCornerShape(PebbleDim.card))
-                                                        .clickable { onOpenPin(seen.id) },
+                                                        .clickable {
+                                                            // Only the id matters: the closeup loads the pin itself.
+                                                            onOpenPin(
+                                                                Pin(
+                                                                    id = seen.id,
+                                                                    title = seen.title,
+                                                                    description = "",
+                                                                    imageUrl = seen.imageUrl,
+                                                                    originalUrl = seen.imageUrl,
+                                                                    width = 0,
+                                                                    height = 0,
+                                                                    link = null,
+                                                                    color = null,
+                                                                    pinnerName = "",
+                                                                    pinnerUsername = "",
+                                                                    pinnerAvatar = null,
+                                                                    boardName = null,
+                                                                    saves = 0,
+                                                                    comments = 0,
+                                                                    aggregatedPinId = null,
+                                                                    isVideo = false,
+                                                                ),
+                                                            )
+                                                        },
                                             ) {
                                                 Box(
                                                     modifier =
