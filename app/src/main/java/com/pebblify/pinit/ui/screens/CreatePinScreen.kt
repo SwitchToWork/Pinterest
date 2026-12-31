@@ -123,9 +123,17 @@ fun CreatePinScreen(graph: PinitGraph) {
                         val bytes =
                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                 ?: throw IllegalStateException("Could not read that photo")
-                        val (id, sig) = graph.client.uploadImage(bytes)
-                        uploadId = id
-                        signature = sig
+                        // The picture goes up through /upload-image/ and comes back as its address,
+                        // which the pin builder takes as the image link. The media register call
+                        // answers HTTP 400 for this account, so it is only the fallback.
+                        val url = graph.client.uploadPhotoUrl(bytes)
+                        if (url != null) {
+                            imageUrl = url
+                        } else {
+                            val (id, sig) = graph.client.uploadImage(bytes)
+                            uploadId = id
+                            signature = sig
+                        }
                     } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

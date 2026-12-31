@@ -815,7 +815,14 @@ class PinterestClient(private val session: PinitSession) {
         return updateProfile(profileImageUrl = url)
     }
 
-    /** The classic upload: the picture in the "img" field, the address of the picture back. */
+    /**
+     * The classic upload: the picture in the "img" field, the address of the picture back. It is
+     * what the pin builder and the profile both use, since the media register call
+     * (`/v3/media/uploads/register/batch/`) answers HTTP 400 for this account.
+     */
+    suspend fun uploadPhotoUrl(bytes: ByteArray, mimeType: String = "image/jpeg"): String? =
+        uploadImageClassic(bytes, mimeType)
+
     private suspend fun uploadImageClassic(bytes: ByteArray, mimeType: String): String? =
         withContext(Dispatchers.IO) {
             runCatching {
