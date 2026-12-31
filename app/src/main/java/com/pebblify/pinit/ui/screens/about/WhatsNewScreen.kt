@@ -129,7 +129,8 @@ fun WhatsNewScreen(
     onOpenFeatureRequests: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
-    val iconController = remember { AppIconController(LocalContext.current) }
+    val context = LocalContext.current
+    val iconController = remember { AppIconController(context) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
