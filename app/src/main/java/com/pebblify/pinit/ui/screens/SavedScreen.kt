@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.PinGridFor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.width
 import android.widget.Toast
@@ -286,7 +287,8 @@ fun BoardScreen(
                                 state.items.isEmpty() && state.loading -> LoadingBox()
                                 state.items.isEmpty() -> EmptyBox("This board is empty", "Save a pin to it and it shows up here.")
                                 else -> {
-                                    PinGrid(
+                                    PinGridFor(
+                                        graph = graph,
                                         pins = state.items,
                                         onOpen = { onOpenPin(it.id) },
                                         modifier = Modifier.fillMaxSize(),

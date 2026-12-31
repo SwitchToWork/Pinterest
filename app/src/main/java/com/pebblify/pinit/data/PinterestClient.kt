@@ -732,22 +732,30 @@ class PinterestClient(private val session: PinitSession) {
     }
 
     suspend fun followers(username: String): List<User> {
+        // py3-pinterest's own shape: the `_followers` source path and the friend-finder flags are
+        // what Pinterest's followers resource wants; without them it answers HTTP 404.
         val options =
             buildJsonObject {
+                put("isPrefetch", false)
+                put("hide_find_friends_rep", true)
                 put("username", username)
                 put("page_size", 50)
+                put("bookmarks", buildJsonArray { })
             }
-        val response = resource("UserFollowersResource", "get", options, "/$username/followers/")
+        val response = resource("UserFollowersResource", "get", options, "/$username/_followers/")
         return usersFrom(response["data"])
     }
 
     suspend fun following(username: String): List<User> {
         val options =
             buildJsonObject {
+                put("isPrefetch", false)
+                put("hide_find_friends_rep", false)
                 put("username", username)
                 put("page_size", 50)
+                put("bookmarks", buildJsonArray { })
             }
-        val response = resource("UserFollowingResource", "get", options, "/$username/following/")
+        val response = resource("UserFollowingResource", "get", options, "/$username/_following/")
         return usersFrom(response["data"])
     }
 

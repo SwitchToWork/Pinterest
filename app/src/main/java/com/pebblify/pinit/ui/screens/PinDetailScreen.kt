@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.PinViewStyle
+import com.pebblify.pinit.ui.components.CreativePinCard
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
@@ -109,6 +111,7 @@ fun PinDetailScreen(
     var commentText by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
+    var saveTarget by remember { mutableStateOf<Pin?>(null) }
     var showDownload by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
     var showSlides by remember { mutableStateOf(false) }
@@ -453,7 +456,18 @@ fun PinDetailScreen(
                                             verticalArrangement = Arrangement.spacedBy(10.dp),
                                         ) {
                                             for (item in column) {
-                                                PinCard(pin = item, onClick = { onOpenPin(item.id) })
+                                                if (graph.pinView == PinViewStyle.CREATIVE) {
+                                                    CreativePinCard(
+                                                        pin = item,
+                                                        onClick = { onOpenPin(item.id) },
+                                                        onSave = {
+                                                            saveTarget = item
+                                                            showSave = true
+                                                        },
+                                                    )
+                                                } else {
+                                                    PinCard(pin = item, onClick = { onOpenPin(item.id) })
+                                                }
                                             }
                                         }
                                     }
@@ -577,7 +591,7 @@ fun PinDetailScreen(
     if (showSave) {
         SaveSheet(
             graph = graph,
-            pin = pin,
+            pin = saveTarget ?: pin,
             onDismiss = { showSave = false },
             onSaved = { name ->
                 showSave = false

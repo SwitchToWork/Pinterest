@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.PinGridFor
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import androidx.compose.ui.draw.clip
@@ -230,7 +231,8 @@ fun UserScreen(
                                     pins.items.isEmpty() && pins.loading -> LoadingBox()
                                     pins.items.isEmpty() -> EmptyBox("No pins yet", "This account has not pinned anything.")
                                     else -> {
-                                        PinGrid(
+                                        PinGridFor(
+                                            graph = graph,
                                             pins = pins.items,
                                             onOpen = onOpenPin,
                                             modifier = Modifier.fillMaxSize(),

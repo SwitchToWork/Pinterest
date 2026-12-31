@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import com.pebblify.pinit.ui.pebble.PebbleSheetHeader
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
-import com.pebblify.pinit.ui.components.CreativePinGrid
+import com.pebblify.pinit.ui.components.PinGridFor
 import com.pebblify.pinit.ui.PinViewStyle
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -195,26 +195,16 @@ fun HomeScreen(
                             // The bar floats over the page, so the last row needs room to clear it.
                             bottom = 8.dp + LocalNavClearance.current,
                         )
-                    if (graph.pinView == PinViewStyle.CREATIVE) {
-                        CreativePinGrid(
-                            pins = state.items,
-                            onOpen = openPin,
-                            onSave = savePin,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = padding,
-                            footer = { FeedFooter(state = state, scope = scope) },
-                            state = gridState,
-                        )
-                    } else {
-                        PinGrid(
-                            pins = state.items,
-                            onOpen = onOpenPin,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = padding,
-                            footer = { FeedFooter(state = state, scope = scope) },
-                            state = gridState,
-                        )
-                    }
+                    PinGridFor(
+                        graph = graph,
+                        pins = state.items,
+                        onOpen = openPin,
+                        onSave = savePin,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = padding,
+                        footer = { FeedFooter(state = state, scope = scope) },
+                        state = gridState,
+                    )
                 }
             }
         }

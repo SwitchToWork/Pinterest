@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.components
 
+import com.pebblify.pinit.ui.PinViewStyle
+import com.pebblify.pinit.PinitGraph
 import coil3.request.crossfade
 import coil3.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
@@ -185,7 +187,7 @@ fun CreativePinCard(
 fun CreativePinGrid(
     pins: List<Pin>,
     onOpen: (Pin) -> Unit,
-    onSave: (Pin) -> Unit,
+    onSave: ((Pin) -> Unit)? = null,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     footer: (@Composable () -> Unit)? = null,
@@ -200,10 +202,47 @@ fun CreativePinGrid(
         verticalItemSpacing = 12.dp,
     ) {
         items(pins, key = { it.id }) { pin ->
-            CreativePinCard(pin = pin, onClick = { onOpen(pin) }, onSave = { onSave(pin) })
+            CreativePinCard(pin = pin, onClick = { onOpen(pin) }, onSave = onSave?.let { save -> { save(pin) } })
         }
         if (footer != null) {
             item(span = StaggeredGridItemSpan.FullLine) { footer() }
         }
+    }
+}
+
+/**
+ * The pin grid every page uses: creative sticky notes when creative view is on, the usual cards
+ * otherwise — so the setting reaches Search, boards, profiles and Notifications too, not only Home.
+ */
+@Composable
+fun PinGridFor(
+    graph: PinitGraph,
+    pins: List<Pin>,
+    onOpen: (Pin) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    footer: (@Composable () -> Unit)? = null,
+    state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    onSave: ((Pin) -> Unit)? = null,
+) {
+    if (graph.pinView == PinViewStyle.CREATIVE) {
+        CreativePinGrid(
+            pins = pins,
+            onOpen = onOpen,
+            onSave = onSave,
+            modifier = modifier,
+            contentPadding = contentPadding,
+            footer = footer,
+            state = state,
+        )
+    } else {
+        PinGrid(
+            pins = pins,
+            onOpen = onOpen,
+            modifier = modifier,
+            contentPadding = contentPadding,
+            footer = footer,
+            state = state,
+        )
     }
 }

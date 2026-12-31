@@ -26,6 +26,7 @@ suspend fun runDiagnostics(client: PinterestClient, session: PinitSession): List
 
     var firstPin: Pin? = null
     var firstBoard: Board? = null
+    var publicBoard: Board? = null
 
     check("Account") {
         val me = client.me()
@@ -40,6 +41,11 @@ suspend fun runDiagnostics(client: PinterestClient, session: PinitSession): List
         val page = client.searchPins("home")
         "${page.items.size} pins"
     }
+    check("Board search") {
+        val boards = client.searchBoards("home").items
+        publicBoard = boards.firstOrNull()
+        "${boards.size} boards"
+    }
     check("Typeahead") {
         val suggestions = client.typeahead("home")
         "${suggestions.size} suggestions"
@@ -50,7 +56,12 @@ suspend fun runDiagnostics(client: PinterestClient, session: PinitSession): List
         pin.title.ifBlank { pin.id }
     }
     check("Comments") {
-        val aggregated = firstPin?.aggregatedPinId ?: error("no pin")
+        // A home-feed pin can come without its aggregated id; the closeup call carries it, so
+        // ask for the pin itself before giving up on the check.
+        val aggregated =
+            firstPin?.aggregatedPinId
+                ?: firstPin?.let { runCatching { client.pin(it.id).aggregatedPinId }.getOrNull() }
+                ?: error("no pin with comments")
         "${client.comments(aggregated).size} comments"
     }
     check("Related (More to explore)") {
@@ -63,17 +74,26 @@ suspend fun runDiagnostics(client: PinterestClient, session: PinitSession): List
         "${boards.size} boards"
     }
     check("Board pins") {
-        val board = firstBoard ?: error("no board")
+        val board = firstBoard ?: publicBoard ?: error("no board")
         val page = client.boardPins(board.id, "/${board.ownerUsername.ifBlank { session.username }}/${board.slug}/")
         "${page.items.size} pins"
     }
     check("Board sections") {
-        val board = firstBoard ?: error("no board")
+        val board = firstBoard ?: publicBoard ?: error("no board")
         "${client.boardSections(board.id).size} sections"
     }
     check("Notifications") {
-        val page = client.notifications()
-        "${page.items.size} notifications"
+        // Pinterest has moved this feed more than once; the page falls back to the pins of the
+        // accounts followed, and the check follows the same path so it names what really answers.
+        try {
+            "${client.notifications().items.size} notifications"
+        } catch (e: Exception) {
+            val who = session.username
+            val following = client.following(who).take(3)
+            val pins = following.flatMap { runCatching { client.userPins(it.username).items }.getOrDefault(emptyList()) }
+            if (pins.isEmpty()) error(e.message ?: "notification feed refused")
+            "feed refused (${e.message}); ${pins.size} pins from followed accounts instead"
+        }
     }
     check("Profile") {
         val user = client.user(session.username)

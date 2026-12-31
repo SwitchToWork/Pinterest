@@ -252,6 +252,9 @@ fun UserRow(user: User, onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier =
             modifier
                 .fillMaxWidth()
+                // The same gap a board row carries: without it two rounded slabs sit flush and
+                // their corners read as one broken card.
+                .padding(vertical = 4.dp)
                 .clip(RoundedCornerShape(PebbleDim.panel))
                 .background(pebble.card)
                 .clickable(onClick = onClick)

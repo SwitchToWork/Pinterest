@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.PinGridFor
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,7 +94,8 @@ fun NotificationsScreen(graph: PinitGraph, onOpenPin: (String) -> Unit) {
                             )
                         }
                         else -> {
-                            PinGrid(
+                            PinGridFor(
+                                graph = graph,
                                 pins = following,
                                 onOpen = { onOpenPin(it.id) },
                                 modifier = Modifier.fillMaxSize(),

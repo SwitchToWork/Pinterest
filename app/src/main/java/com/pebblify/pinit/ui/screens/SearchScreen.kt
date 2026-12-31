@@ -43,7 +43,7 @@ import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
-import com.pebblify.pinit.ui.components.PinGrid
+import com.pebblify.pinit.ui.components.PinGridFor
 import com.pebblify.pinit.ui.components.UserRow
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
@@ -183,7 +183,7 @@ fun SearchScreen(
                         )
                     }
                 }
-                tab == 0 -> PinResults(pinState, onOpenPin, scope)
+                tab == 0 -> PinResults(graph, pinState, onOpenPin, scope)
                 tab == 1 -> BoardResults(boardState, onOpenBoard, scope)
                 else -> PeopleResults(userState, onOpenUser, scope)
             }
@@ -192,13 +192,19 @@ fun SearchScreen(
 }
 
 @Composable
-private fun PinResults(state: FeedState<Pin>, onOpenPin: (Pin) -> Unit, scope: CoroutineScope) {
+private fun PinResults(
+    graph: PinitGraph,
+    state: FeedState<Pin>,
+    onOpenPin: (Pin) -> Unit,
+    scope: CoroutineScope,
+) {
     when {
         state.items.isEmpty() && state.error != null -> ErrorBox(state.error.orEmpty(), { scope.launch { state.refresh() } })
         state.items.isEmpty() && state.loading -> LoadingBox()
         state.items.isEmpty() -> EmptyBox("No pins found", "Try a different word.")
         else -> {
-            PinGrid(
+            PinGridFor(
+                graph = graph,
                 pins = state.items,
                 onOpen = onOpenPin,
                 modifier = Modifier.fillMaxSize(),
@@ -219,6 +225,7 @@ private fun BoardResults(state: FeedState<Board>, onOpenBoard: (Board) -> Unit, 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.items, key = { it.id }) { board ->
                     BoardListRow(board = board, onClick = { onOpenBoard(board) })
@@ -239,6 +246,7 @@ private fun PeopleResults(state: FeedState<User>, onOpenUser: (User) -> Unit, sc
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.items, key = { it.username }) { user ->
                     UserRow(user = user, onClick = { onOpenUser(user) })
