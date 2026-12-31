@@ -1,30 +1,35 @@
 package com.pebblify.pinit.ui.components
 
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +44,7 @@ import com.pebblify.pinit.ui.pebble.PebbleType
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 import kotlin.math.abs
 
-/** The sticky-note colours a creative pin is drawn on, one per pin. */
+/** The colours a note starts with, before its picture's own colour has been read. */
 private val CreativeTints =
     listOf(
         Color(0xFF6B5CA5),
@@ -52,9 +57,13 @@ private val CreativeTints =
 
 /**
  * Creative mode's pin: a coloured sticky note, tilted a little, with a strip of tape holding it
- * up — the pin's picture as its icon, the pinner's name, the title and the description, and a
- * white Save pill at the foot. The tilt and the colour come from the pin's own id, so a pin keeps
- * the same note every time it is drawn.
+ * up — the pin's picture shown whole at the top, the pinner's name, the title and the description,
+ * and a white Save pill at the foot.
+ *
+ * The note is painted the picture's own dominant colour ([PinColors]), read from the picture
+ * itself, so a red pin is a red note and a blue one a blue note; the pin's own id picks a colour
+ * only until that colour has been read. The tilt comes from the id too, so a pin keeps the same
+ * note every time it is drawn.
  */
 @Composable
 fun CreativePinCard(
@@ -65,7 +74,16 @@ fun CreativePinCard(
 ) {
     val seed = remember(pin.id) { abs(pin.id.hashCode()) }
     val tilt = remember(pin.id) { ((seed % 7) - 3) * 1.1f }
-    val tint = remember(pin.id) { CreativeTints[seed % CreativeTints.size] }
+    var tint by remember(pin.id) { mutableStateOf(CreativeTints[seed % CreativeTints.size]) }
+
+    // The picture's own colour, once it has been read; the card repaints when it lands.
+    LaunchedEffect(pin.id) {
+        val url = pin.imageUrl.ifBlank { pin.originalUrl }
+        if (url.isNotBlank()) PinColors.dominant(url)?.let { tint = it }
+    }
+
+    // The whole picture, at its own shape: a tall pin is a tall picture, a wide one is wide.
+    val ratio = remember(pin.id) { if (pin.width > 0 && pin.height > 0) (pin.width.toFloat() / pin.height).coerceIn(0.6f, 1.7f) else 0.85f }
 
     Box(modifier = modifier.fillMaxWidth().graphicsLayer { rotationZ = tilt }) {
         Column(
@@ -75,71 +93,63 @@ fun CreativePinCard(
                     .padding(top = 8.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(tint)
-                    .clickable(onClick = onClick)
-                    .padding(14.dp),
+                    .clickable(onClick = onClick),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(Color.White.copy(alpha = 0.22f)),
-                ) {
-                    AsyncImage(
-                        model = pin.imageUrl,
+            AsyncImage(
+                model = pin.imageUrl.ifBlank { pin.originalUrl },
+                contentDescription = pin.title.ifBlank { "Pin" },
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
+            )
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = pin.pinnerName.ifBlank { pin.pinnerUsername },
+                        style = PebbleType.caption,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = PebblifyIcons.KeyboardArrowDown,
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        tint = Color.White.copy(alpha = 0.8f),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = pin.pinnerName.ifBlank { pin.pinnerUsername },
-                    style = PebbleType.caption,
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = PebblifyIcons.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.8f),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            if (pin.title.isNotBlank()) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = pin.title,
-                    style = PebbleType.row,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (pin.description.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = pin.description,
-                    style = PebbleType.body,
-                    color = Color.White.copy(alpha = 0.86f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (onSave != null) {
-                Spacer(Modifier.height(12.dp))
-                Box(
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.White)
-                            .clickable(onClick = onSave)
-                            .padding(horizontal = 18.dp, vertical = 8.dp),
-                ) {
-                    Text(text = "Save", style = PebbleType.label, color = tint)
+                if (pin.title.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = pin.title,
+                        style = PebbleType.row,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (pin.description.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = pin.description,
+                        style = PebbleType.body,
+                        color = Color.White.copy(alpha = 0.86f),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (onSave != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White)
+                                .clickable(onClick = onSave)
+                                .padding(horizontal = 18.dp, vertical = 8.dp),
+                    ) {
+                        Text(text = "Save", style = PebbleType.label, color = tint)
+                    }
                 }
             }
         }
