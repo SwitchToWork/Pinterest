@@ -54,7 +54,7 @@ class PinitGraph(context: Context) {
     var interests by mutableStateOf(prefs.getStringSet(KEY_INTERESTS, emptySet()).orEmpty())
         private set
 
-    fun setInterests(topics: Set<String>) {
+    fun chooseInterests(topics: Set<String>) {
         interests = topics
         prefs.edit().putStringSet(KEY_INTERESTS, topics).apply()
     }
