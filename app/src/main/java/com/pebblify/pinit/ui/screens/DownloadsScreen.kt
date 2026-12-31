@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.DownloadStore
 import com.pebblify.pinit.data.SavedMedia
 import com.pebblify.pinit.ui.components.EmptyBox
@@ -46,7 +45,7 @@ import java.util.Locale
 
 /** Pins saved to the phone: photos in Pictures/Pinit, videos in Movies/Pinit. */
 @Composable
-fun DownloadsScreen(graph: PinitGraph, onBack: () -> Unit) {
+fun DownloadsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var items by remember { mutableStateOf(DownloadStore.list(context)) }
 
