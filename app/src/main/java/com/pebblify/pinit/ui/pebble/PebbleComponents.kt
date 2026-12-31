@@ -82,6 +82,12 @@ import androidx.compose.runtime.compositionLocalOf
  * corner, and no per-screen exception, which is why a page built from these
  * components lines up with one built later without either author measuring.
  */
+/**
+ * Room the floating bottom bar takes out of a tab's page. Provided by the scaffold that draws the
+ * bar; a list adds it to its bottom content padding so its last row can scroll clear of the bar.
+ */
+val LocalNavClearance = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
 object PebbleDim {
     val card = 28.dp
     val panel = 22.dp

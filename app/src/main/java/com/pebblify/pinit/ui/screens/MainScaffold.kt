@@ -1,5 +1,9 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebbleDim
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -118,9 +122,13 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth().pebbleBackdropSource(backdrop)) {
-                    TabSwitcher(tab) { TabContent(it) }
+            // The bar floats over the page rather than sitting in a column under it: the page keeps
+            // its full height and runs behind the glass, and the bar blurs what is really there.
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().pebbleBackdropSource(backdrop)) {
+                    CompositionLocalProvider(LocalNavClearance provides PebbleDim.navClearance) {
+                        TabSwitcher(tab) { TabContent(it) }
+                    }
                 }
                 when (graph.navStyle) {
                     NavStyle.FLOATING -> {
@@ -130,6 +138,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onSelect = { tab = it },
                             backdrop = backdrop,
                             labels = graph.navLabels,
+                            modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
                     NavStyle.STANDARD -> {
@@ -139,6 +148,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onSelect = { tab = it },
                             backdrop = backdrop,
                             labels = graph.navLabels,
+                            modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
                 }

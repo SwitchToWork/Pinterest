@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -231,7 +232,7 @@ fun UserScreen(
                                             pins = pins.items,
                                             onOpen = onOpenPin,
                                             modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp + LocalNavClearance.current),
                                             footer = { FeedFooter(state = pins, scope = scope) },
                                         )
                                     }
@@ -340,7 +341,7 @@ private fun ProfileBoards(
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp + LocalNavClearance.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalItemSpacing = 10.dp,
     ) {
@@ -425,7 +426,7 @@ private fun BoardGrid(boards: List<Board>, onOpenBoard: (Board) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalNavClearance.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -59,7 +60,7 @@ fun DownloadsScreen(onBack: () -> Unit) {
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp + LocalNavClearance.current),
             ) {
                 items(items, key = { it.uri }) { item ->
                     MediaRow(

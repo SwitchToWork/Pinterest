@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -145,7 +146,14 @@ fun HomeScreen(
                         pins = state.items,
                         onOpen = onOpenPin,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding, bottom = 8.dp),
+                        contentPadding =
+                            PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = topPadding,
+                                // The bar floats over the page, so the last row needs room to clear it.
+                                bottom = 8.dp + LocalNavClearance.current,
+                            ),
                         footer = { FeedFooter(state = state, scope = scope) },
                     )
                 }

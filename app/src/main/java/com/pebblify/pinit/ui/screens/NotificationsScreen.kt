@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,7 +97,7 @@ fun NotificationsScreen(graph: PinitGraph, onOpenPin: (String) -> Unit) {
                                 pins = following,
                                 onOpen = { onOpenPin(it.id) },
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalNavClearance.current),
                             )
                         }
                     }

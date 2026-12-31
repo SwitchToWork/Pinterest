@@ -1,5 +1,7 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.layout.navigationBars
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.input.pointer.positionChange
@@ -335,9 +337,10 @@ fun PebbleNavBar(
     backdrop: LayerBackdrop? = null,
     glassFrozen: () -> Boolean = { false },
     labels: NavLabels = NavLabels.ALWAYS,
+    /** The slab's own shape: a pill by default, so a look can square or round it. */
+    shape: Shape = RoundedCornerShape(PebbleDim.pill),
 ) {
     val pal = pebble
-    val shape = RoundedCornerShape(PebbleDim.pill)
     BoxWithConstraints(
         modifier =
             modifier
@@ -375,13 +378,15 @@ fun PebbleFloatingNavBar(
     modifier: Modifier = Modifier,
     backdrop: LayerBackdrop? = null,
     labels: NavLabels = NavLabels.ALWAYS,
+    shape: Shape = RoundedCornerShape(PebbleDim.pill),
 ) {
     val pal = pebble
-    val shape = RoundedCornerShape(PebbleDim.pill)
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
+                // Floating over the page, it still keeps clear of the gesture bar.
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(horizontal = 44.dp, vertical = 10.dp)
                 .height(58.dp)
                 .pebbleGlass(

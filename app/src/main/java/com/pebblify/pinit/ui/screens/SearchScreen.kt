@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 
 import androidx.compose.foundation.background
@@ -201,7 +202,7 @@ private fun PinResults(state: FeedState<Pin>, onOpenPin: (Pin) -> Unit, scope: C
                 pins = state.items,
                 onOpen = onOpenPin,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp + LocalNavClearance.current),
                 footer = { FeedFooter(state = state, scope = scope) },
             )
         }
