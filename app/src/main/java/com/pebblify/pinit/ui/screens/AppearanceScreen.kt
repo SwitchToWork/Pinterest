@@ -117,6 +117,13 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> 
                 NavStyleRow("Floating", "A smaller pill floating above the page", NavStyle.FLOATING, graph)
                 PebbleDivider(startInset = 18.dp)
                 NavStyleRow(
+                    "Motion",
+                    "A pill that follows a finger and stretches as it travels",
+                    NavStyle.MOTION,
+                    graph,
+                )
+                PebbleDivider(startInset = 18.dp)
+                NavStyleRow(
                     "Pebblify",
                     "A tab-wide indicator that stretches as it travels",
                     NavStyle.PEBBLIFY,

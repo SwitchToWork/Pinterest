@@ -19,6 +19,9 @@ enum class NavStyle {
     STANDARD,
     FLOATING,
 
+    /** The travelling pill that follows a finger and stretches as it goes (Mochy-Music's bar). */
+    MOTION,
+
     /** Pebblify's own bar: a tab-wide indicator that stretches along its travel. */
     PEBBLIFY,
     ;
