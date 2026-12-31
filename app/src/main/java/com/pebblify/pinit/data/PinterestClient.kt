@@ -238,18 +238,29 @@ class PinterestClient(private val session: PinitSession) {
     // ----------------------------------------------------------------- pins
 
     suspend fun pin(id: String): Pin {
-        val options =
-            buildJsonObject {
-                put("id", id)
-                put("field_set_key", "auth_web_main_pin")
-                put("add_fields", "pin.gen_ai_topics")
-                put("noCache", true)
-                put("fetch_visual_search_objects", false)
-                put("get_page_metadata", false)
+        // Pinterest answers 404 to the main field set for some pins (the newer e1_… id family in
+        // particular); the other closeup field sets are tried before giving up.
+        val fieldSets = listOf("auth_web_main_pin", "unauth_react_main_pin", "default")
+        var lastError: Exception? = null
+        for (fieldSet in fieldSets) {
+            val options =
+                buildJsonObject {
+                    put("id", id)
+                    put("field_set_key", fieldSet)
+                    put("add_fields", "pin.gen_ai_topics")
+                    put("noCache", true)
+                    put("fetch_visual_search_objects", false)
+                    put("get_page_metadata", false)
+                }
+            try {
+                val response = resource("PinResource", "get", options, "/pin/$id/")
+                val data = response["data"] as? JsonObject ?: continue
+                parsePin(data)?.let { return it }
+            } catch (e: Exception) {
+                lastError = e
             }
-        val response = resource("PinResource", "get", options, "/pin/$id/")
-        val data = response["data"] as? JsonObject ?: throw PinitException("This pin could not be loaded")
-        return parsePin(data) ?: throw PinitException("This pin has no image to show")
+        }
+        throw lastError ?: PinitException("This pin could not be loaded")
     }
 
     /** The "More like this" pins under a closeup. */

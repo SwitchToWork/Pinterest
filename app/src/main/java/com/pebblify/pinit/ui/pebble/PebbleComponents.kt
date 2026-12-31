@@ -5,6 +5,17 @@
 
 package com.pebblify.pinit.ui.pebble
 
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 
 import androidx.compose.animation.animateColorAsState
@@ -647,11 +658,42 @@ fun PebbleSearchField(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val pal = pebble
+    // The search glow: while the field is focused (or holds a search) a soft accent halo breathes
+    // around the pill, drawn behind the clip so it reads as light spilling off the field.
+    var focused by remember { mutableStateOf(false) }
+    val breathing =
+        rememberInfiniteTransition(label = "searchGlow").animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "searchGlowBreath",
+        )
+    val active by animateFloatAsState(
+        targetValue = if (focused || value.isNotEmpty()) 1f else 0f,
+        animationSpec = tween(220),
+        label = "searchGlowOn",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(PebbleDim.pill))
+            .drawBehind {
+                val intensity = active * breathing.value
+                if (intensity > 0.01f) {
+                    val radius = size.height / 2f
+                    // Three rings, wider and fainter, read as a glow around the pill.
+                    for (ring in 1..3) {
+                        val grow = ring * 2.dp.toPx()
+                        drawRoundRect(
+                            color = pal.accent.copy(alpha = 0.20f * intensity / ring),
+                            topLeft = Offset(-grow, -grow),
+                            size = Size(size.width + grow * 2, size.height + grow * 2),
+                            cornerRadius = CornerRadius(radius + grow),
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                    }
+                }
+            }.clip(RoundedCornerShape(PebbleDim.pill))
             .background(pal.chip)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -675,7 +717,7 @@ fun PebbleSearchField(
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             )
         }
         if (value.isNotEmpty()) {
