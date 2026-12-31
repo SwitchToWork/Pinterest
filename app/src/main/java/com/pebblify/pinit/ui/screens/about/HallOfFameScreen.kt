@@ -96,7 +96,9 @@ fun HallOfFameScreen(
         onBack = onBack,
         snackbarHostState = snackbarHostState,
     ) {
-        if (hall.members.size > 1) {
+        // The spotlight shows for the first member too: Pinit's own list starts with one entry, and
+        // hiding it until a second person is added left the page with no spotlight at all.
+        if (hall.members.isNotEmpty()) {
             item("hof.spotlight") {
                 ContributorSpotlight(
                     members = hall.members,
