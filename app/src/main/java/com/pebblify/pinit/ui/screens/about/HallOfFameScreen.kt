@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens.about
 
+import com.pebblify.pinit.R
 import androidx.compose.ui.res.painterResource
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 import androidx.compose.material3.Icon
