@@ -1,14 +1,24 @@
 package com.pebblify.pinit.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -50,71 +60,93 @@ fun PinitApp() {
         }
 
     PinitTheme(darkTheme = dark, pitchBlack = choice == ThemeChoice.PITCH_BLACK) {
+        // MainActivity draws edge to edge, so every page has to be pushed clear of the status bar,
+        // the gesture bar and the keyboard. One padding here does all of them, and consuming it
+        // stops the Scaffold inside from adding the same insets a second time.
+        val view = LocalView.current
+        SideEffect {
+            val window = view.context.findActivity()?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+
         val navController = rememberNavController()
-        NavHost(
-            navController = navController,
-            startDestination = if (graph.loggedIn) Routes.MAIN else Routes.LOGIN,
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(pebble.bg)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .consumeWindowInsets(WindowInsets.safeDrawing),
         ) {
-            composable(Routes.LOGIN) {
-                LoginScreen(
-                    graph = graph,
-                    onSignedIn = {
-                        navController.navigate(Routes.MAIN) {
-                            popUpTo(Routes.LOGIN) { inclusive = true }
-                        }
-                    },
-                )
-            }
-            composable(Routes.MAIN) {
-                MainScaffold(graph = graph, navController = navController)
-            }
-            composable("pin/{pinId}") { entry ->
-                val pinId = entry.arguments?.getString("pinId").orEmpty()
-                PinDetailScreen(
-                    graph = graph,
-                    pinId = pinId,
-                    onBack = { navController.popBackStack() },
-                    onOpenPin = { navController.navigate(Routes.pin(it)) },
-                    onOpenUser = { navController.navigate(Routes.user(it)) },
-                )
-            }
-            composable("board/{username}/{slug}") { entry ->
-                val username = entry.arguments?.getString("username").orEmpty()
-                val slug = entry.arguments?.getString("slug").orEmpty()
-                BoardScreen(
-                    graph = graph,
-                    username = username,
-                    slug = slug,
-                    onBack = { navController.popBackStack() },
-                    onOpenPin = { navController.navigate(Routes.pin(it)) },
-                )
-            }
-            composable("user/{username}") { entry ->
-                val username = entry.arguments?.getString("username").orEmpty()
-                UserScreen(
-                    graph = graph,
-                    username = username,
-                    onBack = { navController.popBackStack() },
-                    onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
-                )
-            }
-            composable(Routes.SETTINGS) {
-                SettingsScreen(
-                    graph = graph,
-                    onBack = { navController.popBackStack() },
-                    onSignedOut = {
-                        navController.navigate(Routes.LOGIN) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    },
-                )
+            NavHost(
+                navController = navController,
+                startDestination = if (graph.loggedIn) Routes.MAIN else Routes.LOGIN,
+            ) {
+                composable(Routes.LOGIN) {
+                    LoginScreen(
+                        graph = graph,
+                        onSignedIn = {
+                            navController.navigate(Routes.MAIN) {
+                                popUpTo(Routes.LOGIN) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+                composable(Routes.MAIN) {
+                    MainScaffold(graph = graph, navController = navController)
+                }
+                composable("pin/{pinId}") { entry ->
+                    val pinId = entry.arguments?.getString("pinId").orEmpty()
+                    PinDetailScreen(
+                        graph = graph,
+                        pinId = pinId,
+                        onBack = { navController.popBackStack() },
+                        onOpenPin = { navController.navigate(Routes.pin(it)) },
+                        onOpenUser = { navController.navigate(Routes.user(it)) },
+                    )
+                }
+                composable("board/{username}/{slug}") { entry ->
+                    val username = entry.arguments?.getString("username").orEmpty()
+                    val slug = entry.arguments?.getString("slug").orEmpty()
+                    BoardScreen(
+                        graph = graph,
+                        username = username,
+                        slug = slug,
+                        onBack = { navController.popBackStack() },
+                        onOpenPin = { navController.navigate(Routes.pin(it)) },
+                    )
+                }
+                composable("user/{username}") { entry ->
+                    val username = entry.arguments?.getString("username").orEmpty()
+                    UserScreen(
+                        graph = graph,
+                        username = username,
+                        onBack = { navController.popBackStack() },
+                        onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
+                    )
+                }
+                composable(Routes.SETTINGS) {
+                    SettingsScreen(
+                        graph = graph,
+                        onBack = { navController.popBackStack() },
+                        onSignedOut = {
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        },
+                    )
+                }
             }
         }
     }
 }
 
-/** A bare page ground, so every screen starts on the same wash. */
-@Composable
-fun PinitPage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier = modifier.fillMaxSize().background(pebble.bg)) { content() }
-}
+/** The Activity behind a (possibly wrapped) Compose context. */
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
