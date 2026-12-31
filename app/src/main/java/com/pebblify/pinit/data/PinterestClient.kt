@@ -440,16 +440,34 @@ class PinterestClient(private val session: PinitSession) {
     }
 
     /** Creates a pin on a board from an image link. */
-    suspend fun createPin(imageUrl: String, title: String, description: String, link: String?, boardId: String) {
+    /**
+     * Creates a pin from an image URL — py3-pinterest's working option set: the scrape metric and
+     * the `uploaded` method, the link falling back to the image, alt text, and an optional board
+     * section.
+     */
+    suspend fun createPin(
+        imageUrl: String,
+        title: String,
+        description: String,
+        link: String?,
+        boardId: String,
+        altText: String = "",
+        sectionId: String? = null,
+    ) {
         val options =
             buildJsonObject {
                 put("board_id", boardId)
                 put("image_url", imageUrl)
-                put("title", title)
                 put("description", description)
-                if (!link.isNullOrBlank()) put("link", link)
+                put("link", link?.takeIf { it.isNotBlank() } ?: imageUrl)
+                put("scrape_metric", buildJsonObject { put("source", "www_url_scrape") })
+                put("method", "uploaded")
+                put("title", title)
+                put("alt_text", altText)
+                if (!sectionId.isNullOrBlank()) put("section", sectionId)
             }
-        resource("PinResource", "create", options, "/pin-creation-tool/", post = true)
+        val sourceUrl = "/pin/find/?url=${URLEncoder.encode(imageUrl, "UTF-8")}"
+        resource("PinResource", "create", options, sourceUrl, post = true)
     }
 
     suspend fun updateBoard(boardId: String, name: String, description: String) {
