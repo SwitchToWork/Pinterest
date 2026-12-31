@@ -513,7 +513,7 @@ fun PebblifyNavBar(
                                         }
                                     val target = (currentSelected + shift).coerceIn(0, items.lastIndex)
                                     dragOffset = 0f
-                                    if (target != currentSelected) pick.value(target)
+                                    if (target != currentSelected) pick(target)
                                 }
                             },
                             onHorizontalDrag = { change, delta ->
