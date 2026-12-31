@@ -1,5 +1,8 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebbleChip
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import com.pebblify.pinit.ui.pebble.PebbleSwitch
@@ -197,7 +200,16 @@ fun BoardScreen(
     var followBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val state = remember { FeedState<Pin>({ it.id }) { bookmark -> graph.client.boardPins(boardId, boardUrl, bookmark) } }
+    // Which section of the board the grid is showing; null is the whole board.
+    var section by remember { mutableStateOf<String?>(null) }
+    var sections by remember { mutableStateOf(listOf<BoardSection>()) }
+    val state =
+        remember {
+            FeedState<Pin>({ it.id }) { bookmark ->
+                val chosen = section
+                if (chosen == null) graph.client.boardPins(boardId, boardUrl, bookmark) else graph.client.sectionPins(chosen, bookmark)
+            }
+        }
 
     LaunchedEffect(username, slug, reload) {
         loading = true
@@ -208,6 +220,12 @@ fun BoardScreen(
             boardId = loaded.id
             boardUrl = "/$username/$slug/"
             loading = false
+            sections =
+                if (loaded.ownerUsername == graph.session.username) {
+                    runCatching { graph.client.boardSections(loaded.id) }.getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
             state.refresh()
         } catch (e: Exception) {
             error = e.message ?: "Could not load this board"
@@ -284,6 +302,38 @@ fun BoardScreen(
                                 modifier = Modifier.padding(top = 4.dp),
                             )
                             Spacer(Modifier.height(8.dp))
+                        }
+                        if (sections.isNotEmpty()) {
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                item {
+                                    PebbleChip(
+                                        label = "All",
+                                        selected = section == null,
+                                        onClick = {
+                                            if (section != null) {
+                                                section = null
+                                                scope.launch { state.refresh() }
+                                            }
+                                        },
+                                    )
+                                }
+                                items(sections, key = { it.id }) { item ->
+                                    PebbleChip(
+                                        label = item.name,
+                                        selected = section == item.id,
+                                        onClick = {
+                                            if (section != item.id) {
+                                                section = item.id
+                                                scope.launch { state.refresh() }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                         if (loaded.ownerUsername == graph.session.username) {
                             PebbleNavRow(

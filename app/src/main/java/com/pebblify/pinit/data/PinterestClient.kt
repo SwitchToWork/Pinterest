@@ -789,6 +789,26 @@ class PinterestClient(private val session: PinitSession) {
         return items.mapNotNull { (it as? JsonObject)?.let(::parseSection) }
     }
 
+    /**
+     * The pins in one section of a board — py3-pinterest's option set for
+     * `BoardSectionPinsResource/get`.
+     */
+    suspend fun sectionPins(sectionId: String, bookmark: String? = null): Page<Pin> {
+        val options =
+            buildJsonObject {
+                put("currentFilter", -1)
+                put("field_set_key", "react_grid_pin")
+                put("is_own_profile_pins", true)
+                put("page_size", 25)
+                put("redux_normalize_feed", true)
+                put("section_id", sectionId)
+                put("orbac_subject_id", "")
+                if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
+            }
+        val response = resource("BoardSectionPinsResource", "get", options, "/")
+        return Page(pinsFrom(response["data"]), response.bookmark())
+    }
+
     /** The pins on a profile's grid. */
     suspend fun userPins(username: String, bookmark: String? = null, userId: String? = null): Page<Pin> {
         val options =
@@ -847,6 +867,20 @@ class PinterestClient(private val session: PinitSession) {
             } catch (e: Exception) {
                 lastError = e
             }
+        }
+        // The v3 REST proxy, the other surface Pinterest's web client talks to.
+        val v3 =
+            runCatching {
+                val options =
+                    buildJsonObject {
+                        put("url", "/v3/users/$username/followers/")
+                        put("data", buildJsonObject { put("page_size", 50) })
+                    }
+                resource("ApiResource", "get", options, "/$username/followers/")
+            }.getOrNull()
+        if (v3 != null) {
+            val data = v3["data"]
+            if (data != null) return usersFrom(data)
         }
         throw lastError ?: PinitException("Pinterest refused the followers list")
     }
