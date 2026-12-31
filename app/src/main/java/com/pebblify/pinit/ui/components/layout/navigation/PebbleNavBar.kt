@@ -366,7 +366,7 @@ fun PebbleNavBar(
                     tint = glassTint(pal),
                     border = Color.Transparent,
                     frozen = glassFrozen,
-                ).padding(horizontal = 6.dp),
+                ),
     ) {
         PebbleTabRow(
             items = items,

@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,6 +50,7 @@ fun AppIconScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val controller = remember { AppIconController(context) }
     var selected by remember { mutableStateOf(controller.selectedSuffix()) }
+    var activeName by remember { mutableStateOf(controller.activeName()) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopBar(title = "App icon", onBack = onBack)
@@ -87,6 +89,7 @@ fun AppIconScreen(onBack: () -> Unit) {
                             ).clickable {
                                 controller.apply(icon.suffix)
                                 selected = icon.suffix
+                                activeName = controller.activeName()
                                 Toast
                                     .makeText(context, "${icon.name} icon set — check your home screen", Toast.LENGTH_SHORT)
                                     .show()
@@ -118,7 +121,22 @@ fun AppIconScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(16.dp)) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Text(
+                        text = "Launcher icon set to: $activeName",
+                        style = PebbleType.caption,
+                        color = pebble.muted,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PebbleActionButton(
+                        text = "Restart the app to apply",
+                        onClick = { controller.restart() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
         }
     }
 }
