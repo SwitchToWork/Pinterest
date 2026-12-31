@@ -113,8 +113,6 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> 
 
             Spacer(Modifier.height(14.dp))
             PebbleGroup(header = "Navigation") {
-                NavStyleRow("Standard", "Pebble's slab with a pill per tab", NavStyle.STANDARD, graph)
-                PebbleDivider(startInset = 18.dp)
                 NavStyleRow("Floating", "A smaller pill floating above the page", NavStyle.FLOATING, graph)
                 PebbleDivider(startInset = 18.dp)
                 NavStyleRow(
@@ -128,13 +126,6 @@ fun AppearanceScreen(graph: PinitGraph, onBack: () -> Unit, onOpenShapes: () -> 
                     "Floating motion",
                     "The travelling pill on a small bar floating over the page",
                     NavStyle.MOTION_FLOATING,
-                    graph,
-                )
-                PebbleDivider(startInset = 18.dp)
-                NavStyleRow(
-                    "Pebblify",
-                    "A tab-wide indicator that stretches as it travels",
-                    NavStyle.PEBBLIFY,
                     graph,
                 )
             }

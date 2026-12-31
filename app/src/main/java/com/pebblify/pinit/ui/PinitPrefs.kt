@@ -16,7 +16,6 @@ enum class FontChoice {
 
 /** PebbleTube's two navigation styles: the standard slab, or the floating toolbar. */
 enum class NavStyle {
-    STANDARD,
     FLOATING,
 
     /** The travelling pill that follows a finger and stretches as it goes (Mochy-Music's bar). */
@@ -24,9 +23,6 @@ enum class NavStyle {
 
     /** The same travelling pill, on a small bar floating above the page. */
     MOTION_FLOATING,
-
-    /** Pebblify's own bar: a tab-wide indicator that stretches along its travel. */
-    PEBBLIFY,
     ;
 
     companion object {

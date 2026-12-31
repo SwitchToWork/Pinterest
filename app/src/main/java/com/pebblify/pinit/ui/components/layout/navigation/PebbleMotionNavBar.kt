@@ -402,15 +402,18 @@ fun PebbleMotionFloatingNavBar(
                     shape = shape,
                     tint = glassTint(pal),
                     border = pal.hair.copy(alpha = 0.9f),
-                ).padding(horizontal = 6.dp),
+                ).padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
+        // The row is inset inside the glass, so the travelling pill is smaller than the bar it
+        // rides on: without this it filled the bar's full height and swelled past its edges as it
+        // lifted.
         PebbleTabRow(
             items = items,
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             labels = labels,
             modifier = Modifier.fillMaxSize(),
-            iconSize = 21.dp,
+            iconSize = 20.dp,
         )
     }
 }

@@ -246,32 +246,6 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                                     .offset { IntOffset(0, barOffset.roundToInt()) },
                         )
                     }
-                    NavStyle.PEBBLIFY -> {
-                        PebblifyNavBar(
-                            items = tabs,
-                            selectedIndex = tab,
-                            onSelect = chooseTab,
-                            backdrop = backdrop,
-                            labels = graph.navLabels,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .offset { IntOffset(0, barOffset.roundToInt()) },
-                        )
-                    }
-                    NavStyle.STANDARD -> {
-                        PebbleNavBar(
-                            items = tabs,
-                            selectedIndex = tab,
-                            onSelect = chooseTab,
-                            backdrop = backdrop,
-                            labels = graph.navLabels,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .offset { IntOffset(0, barOffset.roundToInt()) },
-                        )
-                    }
                 }
             }
         }
