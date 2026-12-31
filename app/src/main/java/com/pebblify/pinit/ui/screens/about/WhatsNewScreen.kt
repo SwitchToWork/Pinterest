@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens.about
 
+import androidx.compose.runtime.remember
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
 import com.pebblify.pinit.ui.pebble.PebbleSwitch
 import com.pebblify.pinit.ui.pebble.PebbleDim
