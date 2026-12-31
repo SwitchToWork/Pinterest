@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.SignInPrompt
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
@@ -119,15 +120,37 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                 )
             }
             2 -> {
-                CreatePinScreen(graph = graph)
+                if (graph.loggedIn) {
+                    CreatePinScreen(graph = graph)
+                } else {
+                    SignInPrompt(
+                        title = "Create a Pin",
+                        message = "Sign in to upload a photo or a link and put it on a board.",
+                        onSignIn = { navController.navigate(Routes.LOGIN) },
+                    )
+                }
             }
             3 -> {
-                NotificationsScreen(
-                    graph = graph,
-                    onOpenPin = { navController.navigate(Routes.pin(it)) },
-                )
+                if (graph.loggedIn) {
+                    NotificationsScreen(
+                        graph = graph,
+                        onOpenPin = { navController.navigate(Routes.pin(it)) },
+                    )
+                } else {
+                    SignInPrompt(
+                        title = "Activity",
+                        message = "Sign in to see who followed you, saved your Pins and commented.",
+                        onSignIn = { navController.navigate(Routes.LOGIN) },
+                    )
+                }
             }
-            else -> {
+            else -> if (!graph.loggedIn) {
+                SignInPrompt(
+                    title = "Your profile",
+                    message = "Sign in to see your Pins, boards and followers — or keep browsing.",
+                    onSignIn = { navController.navigate(Routes.LOGIN) },
+                )
+            } else {
                 ProfileScreen(
                     graph = graph,
                     onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },

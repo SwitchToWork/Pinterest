@@ -49,6 +49,19 @@ class PinitGraph(context: Context) {
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
 
+    /** Browsing without a Pinterest account: the feed is public, the account tabs ask to sign in. */
+    var guest by mutableStateOf(prefs.getBoolean(KEY_GUEST, false) && !loggedIn)
+
+    fun browseAsGuest() {
+        guest = true
+        prefs.edit().putBoolean(KEY_GUEST, true).apply()
+    }
+
+    fun leaveGuest() {
+        guest = false
+        prefs.edit().putBoolean(KEY_GUEST, false).apply()
+    }
+
     /** Recent searches, newest first. */
     fun recentSearches(): List<String> =
         prefs.getString(KEY_RECENT, "").orEmpty().split("\n").filter { it.isNotBlank() }
@@ -101,6 +114,7 @@ class PinitGraph(context: Context) {
         const val KEY_NAV_LABELS = "nav_labels"
         const val KEY_PIN_VIEW = "pin_view"
         const val KEY_ANIM_SPEED = "anim_speed"
+        const val KEY_GUEST = "guest"
         const val KEY_RECENT = "recent_searches"
     }
 }

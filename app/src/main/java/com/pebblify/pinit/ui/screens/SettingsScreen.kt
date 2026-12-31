@@ -102,20 +102,32 @@ fun SettingsScreen(
                 chevron = false,
                 onClick = {},
             ),
-            SettingEntry(
-                group = "Account",
-                title = "Sign out",
-                subtitle = "Forget this Pinterest session on this device",
-                icon = PebblifyIcons.Logout,
-                chevron = false,
-                onClick = {
-                    graph.session.signOut()
-                    graph.loggedIn = false
-                    // The next account starts on its own feed, not this one.
-                    HomeFeedCache.clear()
-                    onSignedOut()
-                },
-            ),
+            if (graph.loggedIn) {
+                SettingEntry(
+                    group = "Account",
+                    title = "Sign out",
+                    subtitle = "Forget this Pinterest session on this device",
+                    icon = PebblifyIcons.Logout,
+                    chevron = false,
+                    onClick = {
+                        graph.session.signOut()
+                        graph.loggedIn = false
+                        graph.leaveGuest()
+                        // The next account starts on its own feed, not this one.
+                        HomeFeedCache.clear()
+                        onSignedOut()
+                    },
+                )
+            } else {
+                SettingEntry(
+                    group = "Account",
+                    title = "Sign in",
+                    subtitle = "Sign in to Pinterest to save Pins, follow people and comment",
+                    icon = PebblifyIcons.Login,
+                    chevron = false,
+                    onClick = onSignedOut,
+                )
+            },
             SettingEntry(
                 group = "About",
                 title = "About Pinit",

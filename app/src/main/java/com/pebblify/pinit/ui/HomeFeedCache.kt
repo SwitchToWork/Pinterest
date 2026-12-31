@@ -18,12 +18,16 @@ import com.pebblify.pinit.data.Pin
 object HomeFeedCache {
     var state: FeedState<Pin>? = null
     var scroll: LazyStaggeredGridState? = null
+
+    /** Whether the cached feed was built for a signed-in account or for a guest. */
+    var signedIn: Boolean? = null
     var topic by mutableIntStateOf(0)
 
     /** Drops the feed — for a sign-out, so the next account starts clean. */
     fun clear() {
         state = null
         scroll = null
+        signedIn = null
         topic = 0
     }
 }

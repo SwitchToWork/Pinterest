@@ -1,5 +1,12 @@
 package com.pebblify.pinit.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import com.pebblify.pinit.ui.components.SignInPrompt
 import com.pebblify.pinit.ui.motion.AppMotion
 import com.pebblify.pinit.ui.motion.PinitMotion
 import androidx.compose.animation.core.tween
@@ -117,6 +124,14 @@ fun PinitApp() {
         }
 
         val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
+    var guestBootstrap by remember { mutableStateOf(!graph.loggedIn) }
+    LaunchedEffect(guestBootstrap) {
+        if (guestBootstrap && !graph.loggedIn) {
+            runCatching { graph.client.bootstrap() }
+            guestBootstrap = false
+        }
+    }
         Box(
             modifier =
                 Modifier
@@ -127,7 +142,7 @@ fun PinitApp() {
         ) {
             NavHost(
                 navController = navController,
-                startDestination = if (graph.loggedIn) Routes.MAIN else Routes.LOGIN,
+                startDestination = if (graph.loggedIn || graph.guest) Routes.MAIN else Routes.LOGIN,
                 // PebbleTube's page motion: a page slides in over the one it came from, which
                 // drifts a quarter of the way out underneath; going back is the same slide in
                 // reverse. Critically damped, about 250 ms — never a shrink to the middle.
@@ -167,6 +182,15 @@ fun PinitApp() {
                     LoginScreen(
                         graph = graph,
                         onSignedIn = {
+                            graph.leaveGuest()
+                            navController.navigate(Routes.MAIN) {
+                                popUpTo(Routes.LOGIN) { inclusive = true }
+                            }
+                        },
+                        onBrowseAsGuest = {
+                            graph.browseAsGuest()
+                            // The public endpoints still want the page's csrf cookie.
+                            guestBootstrap = true
                             navController.navigate(Routes.MAIN) {
                                 popUpTo(Routes.LOGIN) { inclusive = true }
                             }
@@ -208,6 +232,13 @@ fun PinitApp() {
                     )
                 }
                 composable(Routes.SAVED) {
+                    if (!graph.loggedIn) {
+                        SignInPrompt(
+                            title = "Saved",
+                            message = "Sign in to see the boards you have made and what is on them.",
+                            onSignIn = { navController.navigate(Routes.LOGIN) },
+                        )
+                    } else
                     SavedScreen(
                         graph = graph,
                         onBack = { navController.popBackStack() },

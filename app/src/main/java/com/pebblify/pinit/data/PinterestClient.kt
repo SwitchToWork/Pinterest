@@ -147,6 +147,26 @@ class PinterestClient(private val session: PinitSession) {
         return Page(pinsFrom(data), response.bookmark()) to hasStats
     }
 
+    /** The public topics a signed-out feed is drawn from, one per pull. */
+    private val guestTopics =
+        listOf("ideas", "home decor", "fashion", "food", "travel", "art", "nature", "diy", "wallpaper", "outfits")
+
+    private var guestTopicIndex = 0
+
+    private var guestTopic: String? = null
+
+    /**
+     * The feed when nobody is signed in: Pinterest's public search feed for a topic, a different
+     * one each time a fresh feed is asked for and the same one while its pages are followed.
+     */
+    suspend fun guestFeed(bookmark: String? = null): Page<Pin> {
+        if (bookmark == null) {
+            guestTopic = guestTopics[guestTopicIndex % guestTopics.size]
+            guestTopicIndex += 1
+        }
+        return searchPins(guestTopic ?: guestTopics.first(), bookmark)
+    }
+
     suspend fun searchPins(query: String, bookmark: String? = null): Page<Pin> {
         val options =
             buildJsonObject {

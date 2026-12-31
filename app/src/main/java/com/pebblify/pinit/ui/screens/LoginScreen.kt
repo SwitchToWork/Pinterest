@@ -1,5 +1,9 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.clickable
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -59,7 +63,7 @@ private val LOGIN_PATHS = listOf("/login", "/signup", "/password", "/email", "/r
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
+fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit, onBrowseAsGuest: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -176,6 +180,19 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
                 onClick = { useSession(webView, report = true) },
                 enabled = !working,
                 modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Browse without an account",
+                style = PebbleType.row,
+                color = pebble.accent,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(PebbleDim.pill))
+                        .clickable(onClick = onBrowseAsGuest)
+                        .padding(vertical = 12.dp),
+                textAlign = TextAlign.Center,
             )
         }
     }

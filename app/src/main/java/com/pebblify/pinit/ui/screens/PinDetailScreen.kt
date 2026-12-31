@@ -262,7 +262,13 @@ fun PinDetailScreen(
                             ) {
                                 PebbleActionButton(
                                     text = "Save",
-                                    onClick = { showSave = true },
+                                    onClick = {
+                                        if (graph.loggedIn) {
+                                            showSave = true
+                                        } else {
+                                            Toast.makeText(context, "Sign in to save Pins", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
                                     leading = PebblifyIcons.Add,
                                     modifier = Modifier.weight(1f),
                                 )

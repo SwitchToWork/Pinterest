@@ -74,11 +74,21 @@ fun HomeScreen(
 ) {
     // The feed lives in HomeFeedCache, not in this composable: pushing a pin and coming back
     // must land on the same pins in the same place, not on a freshly fetched, reordered feed.
+    val signedIn = graph.loggedIn
     val state =
-        remember {
-            HomeFeedCache.state
-                ?: FeedState<Pin>({ it.id }) { bookmark -> graph.client.homeFeed(bookmark) }
-                    .also { HomeFeedCache.state = it }
+        remember(signedIn) {
+            val cached = HomeFeedCache.state
+            if (cached != null && HomeFeedCache.signedIn == signedIn) {
+                cached
+            } else {
+                // Signed in, Pinterest's own home feed; signed out, its public topic feed.
+                FeedState<Pin>({ it.id }) { bookmark ->
+                    if (signedIn) graph.client.homeFeed(bookmark) else graph.client.guestFeed(bookmark)
+                }.also {
+                    HomeFeedCache.state = it
+                    HomeFeedCache.signedIn = signedIn
+                }
+            }
         }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
