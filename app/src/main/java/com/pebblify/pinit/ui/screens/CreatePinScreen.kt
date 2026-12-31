@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -319,8 +320,18 @@ fun CreatePinScreen(graph: PinitGraph) {
         }
 
         // The foot: the board button on the left and Create on the right, as Pinterest has it.
+        // The nav bar floats over this page, so the foot keeps clear of it.
+        val clearance = LocalNavClearance.current
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = if (clearance > 0.dp) clearance - 24.dp else 8.dp,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PebbleRoundButton(

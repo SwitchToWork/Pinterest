@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -223,7 +224,7 @@ fun CollageScreen(graph: PinitGraph, onBack: () -> Unit) {
                     }
                 },
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp + LocalNavClearance.current))
         }
     }
 

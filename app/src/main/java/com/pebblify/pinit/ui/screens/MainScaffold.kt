@@ -1,5 +1,16 @@
 package com.pebblify.pinit.ui.screens
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.compose.ui.Alignment
@@ -61,6 +72,24 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
 
     // The page is recorded so the bar can blur what is actually behind it, exactly as PebbleTube does.
     val backdrop = rememberPebbleBackdrop()
+    val navScroll = remember { NavBarScrollState() }
+    val scrollConnection =
+        remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (source == NestedScrollSource.Drag) navScroll.onScroll(available.y)
+                    return Offset.Zero
+                }
+            }
+        }
+    val hideDistance = with(LocalDensity.current) { 110.dp.toPx() }
+    val barOffset by animateFloatAsState(
+        targetValue = if (navScroll.hidden) hideDistance else 0f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
+        label = "navBarHide",
+    )
+    // A tab change always brings the bar back.
+    LaunchedEffect(tab) { navScroll.show() }
     val wide = LocalConfiguration.current.screenWidthDp >= 600
 
     @Composable
@@ -132,7 +161,7 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
         } else {
             // The bar floats over the page rather than sitting in a column under it: the page keeps
             // its full height and runs behind the glass, and the bar blurs what is really there.
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection)) {
                 Box(modifier = Modifier.fillMaxSize().pebbleBackdropSource(backdrop)) {
                     CompositionLocalProvider(LocalNavClearance provides PebbleDim.navClearance) {
                         TabSwitcher(tab) { TabContent(it) }
@@ -146,7 +175,10 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onSelect = chooseTab,
                             backdrop = backdrop,
                             labels = graph.navLabels,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .offset { IntOffset(0, barOffset.roundToInt()) },
                         )
                     }
                     NavStyle.PEBBLIFY -> {
@@ -156,7 +188,10 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onSelect = chooseTab,
                             backdrop = backdrop,
                             labels = graph.navLabels,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .offset { IntOffset(0, barOffset.roundToInt()) },
                         )
                     }
                     NavStyle.STANDARD -> {
@@ -166,7 +201,10 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
                             onSelect = chooseTab,
                             backdrop = backdrop,
                             labels = graph.navLabels,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .offset { IntOffset(0, barOffset.roundToInt()) },
                         )
                     }
                 }
@@ -212,3 +250,40 @@ private fun TabSwitcher(
         content(current)
     }
 }
+
+/**
+ * Hides the navigation bar while a page scrolls down and brings it back as soon as the page is
+ * pulled up again. Travel is accumulated in one direction, so a finger wobble cannot flip the bar
+ * back and forth; a change of direction starts a fresh count.
+ */
+private class NavBarScrollState {
+    var hidden by mutableStateOf(false)
+        private set
+    private var travel = 0f
+
+    fun onScroll(dy: Float) {
+        if (dy == 0f) return
+        // Already hidden and still going down, or shown and still going up: nothing to count.
+        if ((dy < 0f) == hidden) {
+            travel = 0f
+            return
+        }
+        travel += dy
+        if (!hidden && travel < -HIDE_AFTER_PX) {
+            hidden = true
+            travel = 0f
+        } else if (hidden && travel > SHOW_AFTER_PX) {
+            hidden = false
+            travel = 0f
+        }
+    }
+
+    fun show() {
+        hidden = false
+        travel = 0f
+    }
+}
+
+/** How far a downward scroll must run before the bar leaves, and how far up before it returns. */
+private const val HIDE_AFTER_PX = 120f
+private const val SHOW_AFTER_PX = 64f
