@@ -292,6 +292,7 @@ fun UpdateScreen(onBack: () -> Unit) {
                         LinearProgressIndicator(
                             progress = { state.progress ?: 0f },
                             modifier = Modifier.fillMaxWidth().height(6.dp),
+                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(

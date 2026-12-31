@@ -169,7 +169,11 @@ private fun Meter(label: String, value: Float) {
             Text(text = label, style = PebbleType.caption, color = pebble.ink, modifier = Modifier.weight(1f))
             Text(text = value.percentLabel(), style = PebbleType.caption, color = pebble.muted)
         }
-        LinearProgressIndicator(progress = { value.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        LinearProgressIndicator(
+            progress = { value.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
     }
 }
 
@@ -188,7 +192,11 @@ private fun MeterRow(label: String, value: Float) {
             Text(text = label, style = PebbleType.row, color = pebble.ink, modifier = Modifier.weight(1f))
             Text(text = value.percentLabel(), style = PebbleType.caption, color = pebble.muted)
         }
-        LinearProgressIndicator(progress = { value.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        LinearProgressIndicator(
+            progress = { value.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
     }
 }
 
