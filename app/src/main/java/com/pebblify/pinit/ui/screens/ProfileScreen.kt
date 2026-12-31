@@ -47,8 +47,8 @@ import com.pebblify.pinit.ui.pebble.PebbleStat
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.pebble.PebblifyIcons
-import com.pebblify.pinit.ui.theme.PebbleType
-import com.pebblify.pinit.ui.theme.pebble
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
 /** The signed-in account: who you are, your numbers, and your boards. */

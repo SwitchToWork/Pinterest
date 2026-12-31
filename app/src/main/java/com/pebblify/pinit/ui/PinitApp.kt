@@ -127,6 +127,7 @@ fun PinitApp() {
                         username = username,
                         onBack = { navController.popBackStack() },
                         onOpenBoard = { navController.navigate(Routes.board(it.ownerUsername, it.slug)) },
+                        onOpenPin = { navController.navigate(Routes.pin(it.id)) },
                     )
                 }
                 composable(Routes.SAVED) {
