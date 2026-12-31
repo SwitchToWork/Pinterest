@@ -5,15 +5,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pebblify.pinit.PinitGraph
+import com.pebblify.pinit.data.Pin
 import com.pebblify.pinit.data.PinitNotification
 import com.pebblify.pinit.ui.FeedState
 import com.pebblify.pinit.ui.components.Avatar
@@ -21,11 +27,17 @@ import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
 import com.pebblify.pinit.ui.components.FeedFooter
 import com.pebblify.pinit.ui.components.LoadingBox
+import com.pebblify.pinit.ui.components.PinGrid
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
+import com.pebblify.pinit.ui.pebble.PebbleType
+import com.pebblify.pinit.ui.pebble.pebble
 import kotlinx.coroutines.launch
 
-/** The account's activity: who liked, commented, followed and repinned. */
+/**
+ * Activity: the notification feed when Pinterest answers it; when it does not, the pins of the
+ * accounts you follow — so the tab always shows something real instead of an HTTP error.
+ */
 @Composable
 fun NotificationsScreen(graph: PinitGraph, onOpenPin: (String) -> Unit) {
     val state =
@@ -33,15 +45,58 @@ fun NotificationsScreen(graph: PinitGraph, onOpenPin: (String) -> Unit) {
             FeedState<PinitNotification>({ it.id }) { bookmark -> graph.client.notifications(bookmark) }
         }
     val scope = rememberCoroutineScope()
+    var fallback by remember { mutableStateOf(false) }
+    var following by remember { mutableStateOf(listOf<Pin>()) }
+    var followingLoading by remember { mutableStateOf(false) }
+
+    suspend fun loadFollowing() {
+        followingLoading = true
+        try {
+            val users = graph.client.following(graph.session.username).take(6)
+            val pins = mutableListOf<Pin>()
+            for (user in users) {
+                pins.addAll(runCatching { graph.client.userPins(user.username).items }.getOrDefault(emptyList()))
+            }
+            following = pins.distinctBy { it.id }
+        } catch (_: Exception) {
+            following = emptyList()
+        }
+        followingLoading = false
+    }
 
     LaunchedEffect(Unit) {
         if (!state.started) state.refresh()
+        if (state.error != null && state.items.isEmpty()) {
+            fallback = true
+            loadFollowing()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopAppBar(title = "Notifications")
+        PebbleTopAppBar(title = if (fallback) "From people you follow" else "Activity")
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
+                fallback -> {
+                    when {
+                        followingLoading -> LoadingBox()
+                        following.isEmpty() -> {
+                            EmptyBox(
+                                title = "Nothing here yet",
+                                message =
+                                    "Pinterest is not answering the notification feed for this account. " +
+                                        "Follow a few accounts and their pins show up here.",
+                            )
+                        }
+                        else -> {
+                            PinGrid(
+                                pins = following,
+                                onOpen = { onOpenPin(it.id) },
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            )
+                        }
+                    }
+                }
                 state.items.isEmpty() && state.error != null -> {
                     ErrorBox(state.error.orEmpty(), { scope.launch { state.refresh() } })
                 }

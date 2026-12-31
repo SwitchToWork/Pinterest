@@ -214,6 +214,7 @@ fun PinitApp() {
                         onBack = { navController.popBackStack() },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
+                        onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }
