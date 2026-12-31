@@ -298,8 +298,57 @@ class PinterestClient(private val session: PinitSession) {
             }.getOrNull()
         val v3Data = viaV3?.get("data") as? JsonObject
         if (v3Data != null) parsePin(v3Data)?.let { return it }
+        // Last resort: the pin's public page. Pinterest answers 404 to the resource for some
+        // pins (and to every pin signed out), but the page itself still carries the picture, the
+        // title and the description in its og: meta tags.
+        pinFromPage(id)?.let { return it }
         throw lastError ?: PinitException("This pin could not be loaded")
     }
+
+    /** Reads a pin from its public page's og: meta tags — the closeup's fallback when the API refuses. */
+    private suspend fun pinFromPage(id: String): Pin? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val request =
+                    Request
+                        .Builder()
+                        .url("https://www.pinterest.com/pin/$id/")
+                        .header("Accept", "text/html,application/xhtml+xml")
+                        .header("Accept-Language", "en")
+                        .build()
+                http.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val html = response.body?.string().orEmpty()
+                    fun meta(name: String): String? =
+                        Regex("<meta[^>]+(?:property|name)=\"$name\"[^>]*content=\"([^\"]*)\"")
+                            .find(html)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+                            ?: Regex("<meta[^>]+content=\"([^\"]*)\"[^>]*(?:property|name)=\"$name\"")
+                                .find(html)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+                    val image = meta("og:image") ?: return@use null
+                    val title = meta("og:title").orEmpty().substringBefore(" | Pinterest").trim()
+                    val description = meta("og:description").orEmpty().trim()
+                    Pin(
+                        id = id,
+                        title = title,
+                        description = description,
+                        imageUrl = image,
+                        originalUrl = image,
+                        width = 0,
+                        height = 0,
+                        link = null,
+                        color = null,
+                        pinnerName = "",
+                        pinnerUsername = "",
+                        pinnerAvatar = null,
+                        boardName = null,
+                        saves = 0,
+                        comments = 0,
+                        aggregatedPinId = null,
+                        isVideo = false,
+                    )
+                }
+            }.getOrNull()
+        }
 
     /** The "More like this" pins under a closeup. */
     /**

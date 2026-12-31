@@ -482,14 +482,23 @@ fun PinDetailScreen(
                                                 if (graph.pinView == PinViewStyle.CREATIVE) {
                                                     CreativePinCard(
                                                         pin = item,
-                                                        onClick = { onOpenPin(item.id) },
+                                                        onClick = {
+                                                            PinCache.put(item)
+                                                            onOpenPin(item.id)
+                                                        },
                                                         onSave = {
                                                             saveTarget = item
                                                             showSave = true
                                                         },
                                                     )
                                                 } else {
-                                                    PinCard(pin = item, onClick = { onOpenPin(item.id) })
+                                                    PinCard(
+                                                        pin = item,
+                                                        onClick = {
+                                                            PinCache.put(item)
+                                                            onOpenPin(item.id)
+                                                        },
+                                                    )
                                                 }
                                             }
                                         }

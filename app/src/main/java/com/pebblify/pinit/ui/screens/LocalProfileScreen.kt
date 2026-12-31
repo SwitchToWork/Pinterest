@@ -136,7 +136,13 @@ fun LocalProfileScreen(
                 }
             } else {
                 items(pins, key = { it.id }) { pin ->
-                    PinCard(pin = pin, onClick = { onOpenPin(pin.id) })
+                    PinCard(
+                        pin = pin,
+                        onClick = {
+                            com.pebblify.pinit.ui.PinCache.put(pin)
+                            onOpenPin(pin.id)
+                        },
+                    )
                 }
             }
         } else {
