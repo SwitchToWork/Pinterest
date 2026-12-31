@@ -1,6 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
-import com.pebblify.pinit.ui.pebble.PebbleChip
+import com.pebblify.pinit.ui.components.shared.PebbleChip
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Row
