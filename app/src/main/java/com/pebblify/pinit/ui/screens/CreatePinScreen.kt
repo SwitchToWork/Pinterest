@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.SharedIntoPinit
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
@@ -82,6 +83,16 @@ fun CreatePinScreen(graph: PinitGraph) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var link by remember { mutableStateOf("") }
+
+    // A link shared into Pinit from another app lands in the pin's link and picture fields.
+    LaunchedEffect(SharedIntoPinit.pending) {
+        val shared = SharedIntoPinit.pending?.trim().orEmpty()
+        if (shared.isNotEmpty()) {
+            if (shared.startsWith("http", ignoreCase = true)) imageUrl = shared
+            link = shared
+            SharedIntoPinit.pending = null
+        }
+    }
     var altText by remember { mutableStateOf("") }
     var boards by remember { mutableStateOf(listOf<Board>()) }
     var boardId by remember { mutableStateOf("") }

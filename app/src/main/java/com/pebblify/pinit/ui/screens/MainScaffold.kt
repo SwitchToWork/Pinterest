@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.SharedIntoPinit
 import com.pebblify.pinit.ui.components.SignInPrompt
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -58,6 +59,11 @@ import com.pebblify.pinit.ui.pebble.rememberPebbleBackdrop
 @Composable
 fun MainScaffold(graph: PinitGraph, navController: NavController) {
     var tab by rememberSaveable { mutableStateOf(0) }
+
+    // A link shared into Pinit opens the Create tab, with the link already in its fields.
+    LaunchedEffect(SharedIntoPinit.pending) {
+        if (SharedIntoPinit.pending != null) tab = 2
+    }
     // The plus tab does not switch pages: it opens Pinterest's "Start creating now" sheet over
     // whatever is on screen, and the chosen option opens its own screen.
     var showCreate by remember { mutableStateOf(false) }

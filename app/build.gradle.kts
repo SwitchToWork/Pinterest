@@ -16,8 +16,8 @@ android {
         applicationId = "com.pebblify.pinit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 53
-        versionName = "3.0.1"
+        versionCode = 54
+        versionName = "3.1.0"
         vectorDrawables {
             useSupportLibrary = true
         }

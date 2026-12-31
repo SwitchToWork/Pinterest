@@ -820,18 +820,35 @@ class PinterestClient(private val session: PinitSession) {
     }
 
     suspend fun followers(username: String): List<User> {
-        // py3-pinterest's own shape: the `_followers` source path and the friend-finder flags are
-        // what Pinterest's followers resource wants; without them it answers HTTP 404.
-        val options =
+        // Pinterest's followers resource has answered 404 to every shape but one: the numeric user
+        // id, not the handle. The id is read from the profile first, and the username shapes stay
+        // as the fallback for the day it takes them again.
+        fun optionsWith(key: String, value: String) =
             buildJsonObject {
                 put("isPrefetch", false)
                 put("hide_find_friends_rep", true)
-                put("username", username)
+                put(key, value)
                 put("page_size", 50)
                 put("bookmarks", buildJsonArray { })
             }
-        val response = resource("UserFollowersResource", "get", options, "/$username/_followers/")
-        return usersFrom(response["data"])
+        val attempts = mutableListOf<Pair<JsonObject, String>>()
+        val id = runCatching { user(username).id }.getOrNull()
+        if (!id.isNullOrBlank()) {
+            attempts += optionsWith("user_id", id) to "/$username/_followers/"
+            attempts += optionsWith("user_id", id) to "/$username/followers/"
+        }
+        attempts += optionsWith("username", username) to "/$username/_followers/"
+        attempts += optionsWith("username", username) to "/$username/followers/"
+        var lastError: Exception? = null
+        for ((options, source) in attempts) {
+            try {
+                val response = resource("UserFollowersResource", "get", options, source)
+                return usersFrom(response["data"])
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: PinitException("Pinterest refused the followers list")
     }
 
     suspend fun following(username: String): List<User> {
