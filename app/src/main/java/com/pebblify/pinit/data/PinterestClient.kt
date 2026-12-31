@@ -682,9 +682,45 @@ class PinterestClient(private val session: PinitSession) {
      * avatar" call.
      */
     suspend fun uploadProfilePhoto(bytes: ByteArray, mimeType: String = "image/jpeg"): UserSettings {
-        val (_, signature) = uploadImage(bytes, mimeType)
-        return updateProfile(profileImageUrl = imageUrlFromSignature(signature))
+        // Pinterest's own upload page: POST /upload-image/ with the picture in an "img" field,
+        // answering the picture's address. It is the call php-pinterest-bot's change-avatar uses,
+        // and the one that answers a URL the profile can wear; the pin flow's signature is the
+        // fallback for a day this one stops answering.
+        val url = uploadImageClassic(bytes, mimeType)
+            ?: uploadImage(bytes, mimeType).let { (_, signature) -> imageUrlFromSignature(signature) }
+        return updateProfile(profileImageUrl = url)
     }
+
+    /** The classic upload: the picture in the "img" field, the address of the picture back. */
+    private suspend fun uploadImageClassic(bytes: ByteArray, mimeType: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val form =
+                    MultipartBody
+                        .Builder()
+                        .setType(MultipartBody.FORM)
+                        .addFormDataPart("img", "pinit-profile.jpg", bytes.toRequestBody(mimeType.toMediaTypeOrNull()))
+                        .build()
+                val request =
+                    Request
+                        .Builder()
+                        .url("https://www.pinterest.com/upload-image/")
+                        .post(form)
+                        .header("Accept", "application/json, text/javascript, */*; q=0.01")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .header("X-Pinterest-AppState", "active")
+                        .header("Referer", "https://www.pinterest.com/settings/profile/")
+                        .header("Origin", "https://www.pinterest.com")
+                        .build()
+                http.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val body = org.json.JSONObject(response.body?.string().orEmpty())
+                    val data = body.optJSONObject("data") ?: body
+                    data.optString("image_url").takeIf { it.isNotBlank() }
+                        ?: data.optString("url").takeIf { it.isNotBlank() }
+                }
+            }.getOrNull()
+        }
 
     /** The i.pinimg.com URL a signature stands for: `ab/cd/ef/abcdef….jpg`. */
     fun imageUrlFromSignature(signature: String): String {
@@ -889,7 +925,18 @@ class PinterestClient(private val session: PinitSession) {
                 }
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) throw PinitException("$name/$action answered HTTP ${response.code}")
+                if (!response.isSuccessful) {
+                    // Pinterest's own words, when it gives any, so a refusal names itself.
+                    val said =
+                        runCatching {
+                            val root = json.parseToJsonElement(body).jsonObject
+                            (root["message"] as? JsonPrimitive)?.contentOrNull
+                                ?: (root.resourceResponse()?.get("message") as? JsonPrimitive)?.contentOrNull
+                        }.getOrNull()?.takeIf { it.isNotBlank() }
+                    throw PinitException(
+                        "$name/$action answered HTTP ${response.code}" + (said?.let { ": $it" } ?: ""),
+                    )
+                }
                 val root =
                     runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
                         ?: throw PinitException("Pinterest sent a response Pinit could not read")
