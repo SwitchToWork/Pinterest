@@ -202,6 +202,7 @@ private fun Hero(step: SetupStep, fromStep: SetupStep) {
     val chosen =
         remember { AppIcons.ALL.firstOrNull { it.suffix == iconController.activeSuffix() } ?: AppIcons.ALL.first() }
     val entry = remember { Animatable(0f) }
+    val heroFill = pebble.soft
     val morph = remember(step, fromStep) { Morph(shapeOf(fromStep), shapeOf(step)) }
     val path = remember { Path() }
 
@@ -226,7 +227,7 @@ private fun Hero(step: SetupStep, fromStep: SetupStep) {
                 center = center,
                 extent = size.minDimension,
                 degrees = -45f * (1f - entry.value),
-                color = pebble.soft,
+                color = heroFill,
             )
         }
         if (step == SetupStep.DEVELOPER) {
