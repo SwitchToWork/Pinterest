@@ -62,7 +62,7 @@ fun AppIconScreen(onBack: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text =
-                        "Ten styles of the BookmarkHeart icon. The home screen icon changes as soon as " +
+                        "Twelve styles of the BookmarkHeart icon, dark and light. The home screen icon changes as soon as " +
                             "you pick one — some launchers take a moment, or need a restart.",
                     style = PebbleType.body,
                     color = pebble.muted,
@@ -105,7 +105,7 @@ fun AppIconScreen(onBack: () -> Unit) {
                         Icon(
                             imageVector = PebblifyIcons.BookmarkHeart,
                             contentDescription = null,
-                            tint = if (icon.name == "Cookie") Color(0xFF2A3D1B) else Color.White,
+                            tint = if (icon.darkGlyph) Color(0xFF1D2A17) else Color.White,
                             modifier = Modifier.size(40.dp),
                         )
                     }

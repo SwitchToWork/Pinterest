@@ -8,9 +8,14 @@ data class LauncherIcon(
     val suffix: String,
     val name: String,
     @ColorRes val colorRes: Int,
+    /** A light tile wears a dark mark instead of a white one. */
+    val darkGlyph: Boolean = false,
 )
 
 object AppIcons {
+    /** The package the manifest's class names are written against. */
+    const val NAMESPACE = "com.pebblify.pinit"
+
     /** The alias enabled by default in the manifest, also the safe fallback. */
     const val DEFAULT_SUFFIX = ".IconHeartSage"
 
@@ -25,8 +30,10 @@ object AppIcons {
             LauncherIcon(".IconHeartOcean", "Ocean", R.color.ic_launcher_heart_ocean),
             LauncherIcon(".IconHeartMint", "Mint", R.color.ic_launcher_heart_mint),
             LauncherIcon(".IconHeartIndigo", "Indigo", R.color.ic_launcher_heart_indigo),
-            LauncherIcon(".IconHeartCookie", "Cookie", R.color.ic_launcher_heart_cookie),
-            LauncherIcon(".IconHeartBurst", "Burst", R.color.ic_launcher_heart_burst),
+            LauncherIcon(".IconHeartLight", "Light", R.color.ic_launcher_heart_light, darkGlyph = true),
+            LauncherIcon(".IconHeartPaper", "Paper", R.color.ic_launcher_heart_paper, darkGlyph = true),
+            LauncherIcon(".IconHeartCookie", "Cookie", R.color.ic_launcher_heart_cookie, darkGlyph = true),
+            LauncherIcon(".IconHeartBurst", "Burst", R.color.ic_launcher_heart_burst, darkGlyph = true),
         )
 
     val ALL_SUFFIXES: List<String> = ALL.map { it.suffix }

@@ -10,4 +10,6 @@
     <color name="ic_launcher_heart_indigo">#3A3F8F</color>
     <color name="ic_launcher_heart_cookie">#4C6B2F</color>
     <color name="ic_launcher_heart_burst">#111310</color>
+    <color name="ic_launcher_heart_light">#EFF2E8</color>
+    <color name="ic_launcher_heart_paper">#FFFFFF</color>
 </resources>

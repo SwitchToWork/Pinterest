@@ -44,5 +44,8 @@ class AppIconController(private val context: Context) {
     }
 
     private fun componentFor(suffix: String): ComponentName =
-        ComponentName(context.packageName, context.packageName + suffix)
+        // The manifest expands .IconHeart… against the namespace, which is com.pebblify.pinit even
+        // in the debug build whose applicationId ends in .debug — so the class name is the
+        // namespace's, not the package's.
+        ComponentName(context.packageName, AppIcons.NAMESPACE + suffix)
 }

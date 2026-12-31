@@ -129,6 +129,32 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- Light heart: the white face, dark mark -->
+        <activity-alias
+            android:name=".IconHeartLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_light"
+            android:roundIcon="@mipmap/ic_launcher_heart_light_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Paper heart: white face, sage mark -->
+        <activity-alias
+            android:name=".IconHeartPaper"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_heart_paper"
+            android:roundIcon="@mipmap/ic_launcher_heart_paper_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <!-- Cookie heart -->
         <activity-alias
             android:name=".IconHeartCookie"
