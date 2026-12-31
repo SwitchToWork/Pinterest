@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.components.layout.navigation
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
