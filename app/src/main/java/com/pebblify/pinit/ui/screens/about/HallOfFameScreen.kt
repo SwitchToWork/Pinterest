@@ -192,6 +192,7 @@ private fun PersonSheet(member: JSONObject, hof: HallOfFame, onDismiss: () -> Un
         onDismissRequest = onDismiss,
         containerColor = pebble.card,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(

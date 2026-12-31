@@ -564,6 +564,8 @@ private fun SaveSheet(
         onDismissRequest = onDismiss,
         containerColor = pebble.card,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        // PebbleSheetHeader draws the handle; the Material one would be a second pill.
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
@@ -635,6 +637,8 @@ private fun DownloadSheet(
         onDismissRequest = onDismiss,
         containerColor = pebble.card,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        // PebbleSheetHeader draws the handle; the Material one would be a second pill.
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(
@@ -702,9 +706,29 @@ private fun PinMenuSheet(
         onDismissRequest = onDismiss,
         containerColor = pebble.card,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        // PebbleSheetHeader draws the handle; the Material one would be a second pill.
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             PebbleSheetHeader(title = "Pin options", onClose = onDismiss)
+            // The pin itself, small, above its options — Pinterest's own options sheet shows it
+            // so you can tell which pin the menu is about.
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = pin.slides().firstOrNull()?.url ?: pin.imageUrl,
+                    contentDescription = pin.title.ifBlank { "Pin" },
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier
+                            .height(150.dp)
+                            .aspectRatio(pin.ratio.coerceIn(0.6f, 1.4f))
+                            .clip(RoundedCornerShape(PebbleDim.card))
+                            .background(pebble.panel),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
