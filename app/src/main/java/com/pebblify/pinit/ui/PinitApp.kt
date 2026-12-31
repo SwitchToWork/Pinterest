@@ -203,7 +203,6 @@ fun PinitApp() {
                         onOpenFeatureRequests = { navController.navigate(Routes.FEATURE_REQUESTS) },
                         onOpenUpdate = { navController.navigate(Routes.UPDATE) },
                         onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
-                        onOpenAppIcon = { navController.navigate(Routes.APP_ICON) },
                     )
                 }
                 composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = { navController.popBackStack() }) }
