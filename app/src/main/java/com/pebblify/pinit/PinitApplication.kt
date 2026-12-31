@@ -50,6 +50,16 @@ class PinitGraph(context: Context) {
 
     var loggedIn by mutableStateOf(session.isLoggedIn())
 
+    /** The local profile's name, the account that works without signing in. */
+    var localName by mutableStateOf(prefs.getString(KEY_LOCAL_NAME, null)?.takeIf { it.isNotBlank() } ?: "You")
+        private set
+
+    fun renameLocalProfile(name: String) {
+        val clean = name.trim().ifBlank { "You" }
+        localName = clean
+        prefs.edit().putString(KEY_LOCAL_NAME, clean).apply()
+    }
+
     /** The topics chosen on the setup page: they steer the signed-out feed and the Home chips. */
     var interests by mutableStateOf(prefs.getStringSet(KEY_INTERESTS, emptySet()).orEmpty())
         private set
@@ -334,6 +344,7 @@ class PinitGraph(context: Context) {
         const val KEY_RECENT_PINS = "recent_pins"
         const val KEY_ONBOARDED = "onboarded"
         const val KEY_INTERESTS = "interests"
+        const val KEY_LOCAL_NAME = "local_name"
         const val KEY_LOCAL_SAVES = "local_saves"
         const val KEY_LOCAL_BOARDS = "local_boards"
         const val KEY_LOCAL_LIKES = "local_likes"

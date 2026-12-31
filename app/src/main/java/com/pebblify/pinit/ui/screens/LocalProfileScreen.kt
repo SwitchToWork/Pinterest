@@ -64,6 +64,7 @@ fun LocalProfileScreen(
     onSignIn: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
+    var renaming by remember { mutableStateOf(false) }
     val pins = remember { graph.localSaves() }
     val boards = remember { graph.localBoards() }
     val following = remember { graph.localFollows() }
@@ -82,11 +83,26 @@ fun LocalProfileScreen(
                         modifier = Modifier.size(72.dp).clip(CircleShape).background(pebble.soft),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = "Y", style = PebbleType.title, color = pebble.accentDeep)
+                        // The avatar wears the first letter of the name, the way a profile does.
+                        Text(
+                            text = graph.localName.take(1).uppercase(),
+                            style = PebbleType.title,
+                            color = pebble.accentDeep,
+                        )
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "You", style = PebbleType.sheetTitle, color = pebble.ink)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(text = graph.localName, style = PebbleType.sheetTitle, color = pebble.ink)
+                            Spacer(Modifier.width(6.dp))
+                            PebbleRoundButton(
+                                icon = PebblifyIcons.Edit,
+                                description = "Rename this profile",
+                                size = 32.dp,
+                                iconSize = 16.dp,
+                                onClick = { renaming = true },
+                            )
+                        }
                         Text(text = "@local · this device", style = PebbleType.caption, color = pebble.muted)
                     }
                     PebbleRoundButton(
@@ -200,6 +216,17 @@ fun LocalProfileScreen(
                 )
             }
         }
+    }
+
+    if (renaming) {
+        LocalNameDialog(
+            current = graph.localName,
+            onDismiss = { renaming = false },
+            onSave = { name ->
+                graph.renameLocalProfile(name)
+                renaming = false
+            },
+        )
     }
 }
 
@@ -325,4 +352,38 @@ fun LocalActivityScreen(
             }
         }
     }
+}
+
+/** The rename dialog: one field, a Save and a Cancel. */
+@Composable
+private fun LocalNameDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    com.pebblify.pinit.ui.components.shared.PebbleAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Rename profile", style = PebbleType.sheetTitle, color = pebble.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CreateField(
+                    label = "Name",
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = "What should this profile be called?",
+                    singleLine = true,
+                )
+                Text(
+                    text = "This is the local profile: it lives on this device and is not a Pinterest account.",
+                    style = PebbleType.caption,
+                    color = pebble.muted,
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { if (name.isNotBlank()) onSave(name) },
+            ) { Text(text = "Save") }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(text = "Cancel") }
+        },
+    )
 }
