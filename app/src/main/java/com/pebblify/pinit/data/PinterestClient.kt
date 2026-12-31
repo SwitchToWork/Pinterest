@@ -575,8 +575,40 @@ class PinterestClient(private val session: PinitSession) {
             }
         val response = resource("UserResource", "get", options, "/$username/")
         val data = response["data"] as? JsonObject ?: throw PinitException("This profile could not be loaded")
-        return parseUser(data)
+        return parseUser(data).withCounts(username)
     }
+
+    /**
+     * The profile field set often leaves `follower_count` and `following_count` out, which showed
+     * 0 on a profile that plainly has followers. When they are missing the public page is read:
+     * it embeds both numbers in its JSON.
+     */
+    private suspend fun User.withCounts(username: String): User {
+        if (followers > 0 || following > 0) return this
+        val counts = profileCounts(username) ?: return this
+        return copy(followers = counts.first, following = counts.second)
+    }
+
+    /** Follower and following counts from the public profile page's embedded JSON. */
+    suspend fun profileCounts(username: String): Pair<Int, Int>? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val request =
+                    Request
+                        .Builder()
+                        .url("https://www.pinterest.com/$username/")
+                        .header("Accept", "text/html,application/xhtml+xml")
+                        .header("Accept-Language", "en")
+                        .build()
+                http.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val html = response.body?.string().orEmpty()
+                    val followers = Regex("\"follower_count\":\\s*(\\d+)").find(html)?.groupValues?.get(1)?.toIntOrNull()
+                    val following = Regex("\"following_count\":\\s*(\\d+)").find(html)?.groupValues?.get(1)?.toIntOrNull()
+                    if (followers == null && following == null) null else (followers ?: 0) to (following ?: 0)
+                }
+            }.getOrNull()
+        }
 
     /** The signed-in account, read through the `/v3/users/me/` proxy. */
     suspend fun me(): User {
@@ -601,9 +633,13 @@ class PinterestClient(private val session: PinitSession) {
             }
         val root = envelope("ApiResource", "get", options, "/", post = false)
         val fromContext = root["client_context"]?.jsonObject?.get("user")?.jsonObject
-        if (fromContext != null) return parseUser(fromContext)
+        if (fromContext != null) {
+            val parsed = parseUser(fromContext)
+            return parsed.withCounts(parsed.username)
+        }
         val data = root.resourceResponse()?.get("data") as? JsonObject ?: throw PinitException("Not signed in")
-        return parseUser(data)
+        val parsed = parseUser(data)
+        return parsed.withCounts(parsed.username)
     }
 
     // ------------------------------------------------------------- actions

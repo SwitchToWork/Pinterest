@@ -160,6 +160,7 @@ fun UserScreen(
     onBack: () -> Unit,
     onOpenBoard: (Board) -> Unit,
     onOpenPin: (Pin) -> Unit,
+    onOpenPeople: (Boolean) -> Unit = {},
 ) {
     var user by remember { mutableStateOf<User?>(null) }
     var boards by remember { mutableStateOf(listOf<Board>()) }
@@ -206,6 +207,8 @@ fun UserScreen(
                     Column(modifier = Modifier.fillMaxSize()) {
                         ProfileHeader(
                             user = loaded,
+                            onFollowers = { onOpenPeople(true) },
+                            onFollowing = { onOpenPeople(false) },
                             onFollow = {
                                 if (!graph.loggedIn) {
                                     // No account: the follow is kept on the device.
