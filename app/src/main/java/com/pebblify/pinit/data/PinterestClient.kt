@@ -242,13 +242,27 @@ class PinterestClient(private val session: PinitSession) {
                 put("term", term)
                 put("pin_scope", "pins")
                 put("autocomplete_request_surface", 0)
+                put("count", 8)
+                put("no_fetch_context_on_resource", false)
             }
         val response = resource("AdvancedTypeaheadResource", "get", options, "/")
         val data = response["data"] as? JsonObject ?: return emptyList()
         val out = mutableListOf<String>()
-        for (key in listOf("suggested_queries", "typeahead_queries")) {
-            data.arr(key)?.forEach { element ->
-                (element as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let(out::add)
+        // The resource answers with `items`: plain strings, or objects carrying a term or a query.
+        data.arr("items")?.forEach { element ->
+            when (element) {
+                is JsonPrimitive -> element.contentOrNull?.takeIf { it.isNotBlank() }?.let(out::add)
+                is JsonObject ->
+                    (element.str("term") ?: element.str("query") ?: element.str("text"))
+                        ?.takeIf { it.isNotBlank() }?.let(out::add)
+                else -> Unit
+            }
+        }
+        if (out.isEmpty()) {
+            for (key in listOf("suggested_queries", "typeahead_queries")) {
+                data.arr(key)?.forEach { element ->
+                    (element as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let(out::add)
+                }
             }
         }
         return out.distinct().take(8)
@@ -259,7 +273,7 @@ class PinterestClient(private val session: PinitSession) {
     suspend fun pin(id: String): Pin {
         // Pinterest answers 404 to the main field set for some pins (the newer e1_… id family in
         // particular); the other closeup field sets are tried before giving up.
-        val fieldSets = listOf("auth_web_main_pin", "unauth_react_main_pin", "default")
+        val fieldSets = listOf("auth_web_main_pin", "detailed", "unauth_react_main_pin", "default")
         var lastError: Exception? = null
         for (fieldSet in fieldSets) {
             val options =
@@ -393,15 +407,37 @@ class PinterestClient(private val session: PinitSession) {
         return Page(pins.filter { it.id != pinId }.distinctBy { it.id }, response.bookmark())
     }
 
-    suspend fun comments(aggregatedPinId: String): List<Comment> {
+    suspend fun comments(aggregatedPinId: String, pinId: String? = null): List<Comment> {
         val options =
             buildJsonObject {
                 put("aggregated_pin_id", aggregatedPinId)
+                put("comment_featured_ids", buildJsonArray { })
                 put("page_size", 25)
+                put("redux_normalize_feed", true)
                 put("is_reversed", false)
+                put("bookmarks", buildJsonArray { add(JsonPrimitive("-end-")) })
             }
-        val response = resource("UnifiedCommentsResource", "get", options, "/")
-        val items = response["data"] as? JsonArray ?: return emptyList()
+        // The web client asks from the pin's own page; the bare "/" is refused.
+        val source = if (pinId.isNullOrBlank()) "/" else "/pin/$pinId/"
+        val response =
+            try {
+                resource("UnifiedCommentsResource", "get", options, source)
+            } catch (e: Exception) {
+                // The older comments feed, keyed by the same aggregated id.
+                val older =
+                    buildJsonObject {
+                        put("objectId", aggregatedPinId)
+                        put("page_size", 25)
+                    }
+                resource("AggregatedCommentFeedResource", "get", older, source)
+            }
+        val data = response["data"]
+        val items =
+            when (data) {
+                is JsonArray -> data
+                is JsonObject -> data.arr("items") ?: data.arr("comments") ?: buildJsonArray { }
+                else -> buildJsonArray { }
+            }
         return items.mapNotNull { (it as? JsonObject)?.let(::parseComment) }
     }
 
@@ -411,7 +447,7 @@ class PinterestClient(private val session: PinitSession) {
                 put("force", true)
                 put("objectId", aggregatedPinId)
                 put("pinId", pinId)
-                put("tags", buildJsonArray { })
+                put("tags", "[]")
                 put("text", text)
             }
         resource("AggregatedCommentResource", "create", options, "/pin/$pinId/", post = true)
@@ -423,8 +459,10 @@ class PinterestClient(private val session: PinitSession) {
             buildJsonObject {
                 put("pin_id", pinId)
                 if (boardId != null) put("board_id", boardId)
+                put("section", null as String?)
+                put("is_buyable_pin", false)
             }
-        resource("RepinResource", "create", options, "/", post = true)
+        resource("RepinResource", "create", options, "/pin/$pinId/", post = true)
     }
 
     // --------------------------------------------------------------- boards
@@ -743,7 +781,10 @@ class PinterestClient(private val session: PinitSession) {
             val registerOptions =
                 buildJsonObject {
                     put("url", "/v3/media/uploads/register/batch/")
-                    put("data", buildJsonObject { put("media_info_list", buildJsonArray { add(JsonPrimitive(mediaInfo.toString())) }.toString()) })
+                    // Pinterest wants a JSON *string* whose content is an array of media-info
+                    // objects. Wrapping the object's own text in a string made it a string inside
+                    // an array, and the register call answered HTTP 400.
+                    put("data", buildJsonObject { put("media_info_list", buildJsonArray { add(mediaInfo) }.toString()) })
                 }
             val registered = resource("ApiResource", "create", registerOptions, "/pin-creation-tool/", post = true)
             val data = registered["data"] as? JsonObject ?: throw PinitException("Pinterest did not open an upload")
@@ -842,12 +883,12 @@ class PinterestClient(private val session: PinitSession) {
      * avatar" call.
      */
     suspend fun uploadProfilePhoto(bytes: ByteArray, mimeType: String = "image/jpeg"): UserSettings {
-        // Pinterest's own upload page: POST /upload-image/ with the picture in an "img" field,
-        // answering the picture's address. It is the call php-pinterest-bot's change-avatar uses,
-        // and the one that answers a URL the profile can wear; the pin flow's signature is the
-        // fallback for a day this one stops answering.
-        val url = uploadImageClassic(bytes, mimeType)
-            ?: uploadImage(bytes, mimeType).let { (_, signature) -> imageUrlFromSignature(signature) }
+        // The pin builder's upload (register → S3 → poll) is the flow Pinterest's web client
+        // uses; the classic /upload-image/ post is the fallback for a day it stops answering.
+        val url =
+            runCatching { uploadImage(bytes, mimeType).let { (_, signature) -> imageUrlFromSignature(signature) } }
+                .getOrNull()
+                ?: uploadImageClassic(bytes, mimeType)
         return updateProfile(profileImageUrl = url)
     }
 
@@ -1016,16 +1057,18 @@ class PinterestClient(private val session: PinitSession) {
                 put("hide_find_friends_rep", true)
                 put(key, value)
                 put("page_size", 50)
-                put("bookmarks", buildJsonArray { })
+                // Pinterest always sends a one-element array here (the cursor, null on page one);
+                // an empty array is refused.
+                put("bookmarks", buildJsonArray { add(JsonPrimitive("")) })
             }
         val attempts = mutableListOf<Pair<JsonObject, String>>()
         val id = runCatching { user(username).id }.getOrNull()
-        if (!id.isNullOrBlank()) {
-            attempts += optionsWith("user_id", id) to "/$username/_followers/"
-            attempts += optionsWith("user_id", id) to "/$username/followers/"
-        }
+        // The shape the web client is known to send comes first; the numeric id shapes follow.
         attempts += optionsWith("username", username) to "/$username/_followers/"
         attempts += optionsWith("username", username) to "/$username/followers/"
+        if (!id.isNullOrBlank()) {
+            attempts += optionsWith("user_id", id) to "/$username/_followers/"
+        }
         var lastError: Exception? = null
         for ((options, source) in attempts) {
             try {
@@ -1038,9 +1081,10 @@ class PinterestClient(private val session: PinitSession) {
         // The v3 REST proxy, the other surface Pinterest's web client talks to.
         val v3 =
             runCatching {
+                val key = if (!id.isNullOrBlank()) id else username
                 val options =
                     buildJsonObject {
-                        put("url", "/v3/users/$username/followers/")
+                        put("url", "/v3/users/$key/followers/")
                         put("data", buildJsonObject { put("page_size", 50) })
                     }
                 resource("ApiResource", "get", options, "/$username/followers/")
@@ -1063,10 +1107,19 @@ class PinterestClient(private val session: PinitSession) {
                 put("hide_find_friends_rep", false)
                 put("username", username)
                 put("page_size", 50)
-                put("bookmarks", buildJsonArray { })
+                // A one-element array, as the followers call sends: an empty one is refused.
+                put("bookmarks", buildJsonArray { add(JsonPrimitive("")) })
             }
-        val response = resource("UserFollowingResource", "get", options, "/$username/_following/")
-        return usersFrom(response["data"])
+        var lastError: Exception? = null
+        for (source in listOf("/$username/_following/", "/$username/following/")) {
+            try {
+                val response = resource("UserFollowingResource", "get", options, source)
+                return usersFrom(response["data"])
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: PinitException("Pinterest refused the following list")
     }
 
     /**
@@ -1096,22 +1149,28 @@ class PinterestClient(private val session: PinitSession) {
                 put("page_size", 25)
                 if (bookmark != null) put("bookmarks", buildJsonArray { add(JsonPrimitive(bookmark)) })
             }
-        val response =
-            try {
-                resource("NewsHubResource", "get", options, "/notifications/")
-            } catch (e: PinitException) {
-                // Pinterest has moved the notification feed more than once: NewsHubResource is the
-                // classic one, AggregatedActivityFeedResource the activity feed behind it.
-                resource("AggregatedActivityFeedResource", "get", options, "/notifications/")
+        // Both names are real (NewsHubResource is the classic one, AggregatedActivityFeedResource
+        // the activity feed); the feed is refused for some accounts and always signed out. A
+        // refusal is an empty page, never an error screen.
+        var response: JsonObject? = null
+        for (name in listOf("NewsHubResource", "AggregatedActivityFeedResource")) {
+            val answer =
+                runCatching { resource(name, "get", options, "/notifications/") }
+                    .getOrNull()
+            if (answer != null) {
+                response = answer
+                break
             }
-        val data = response["data"]
+        }
+        val answer = response ?: return Page(emptyList())
+        val data = answer["data"]
         val items =
             when (data) {
                 is JsonArray -> data
                 is JsonObject -> data.arr("results") ?: data.arr("notifications") ?: data.arr("activity") ?: buildJsonArray { }
                 else -> buildJsonArray { }
             }
-        return Page(items.mapNotNull { (it as? JsonObject)?.let(::parseNotification) }, response.bookmark())
+        return Page(items.mapNotNull { (it as? JsonObject)?.let(::parseNotification) }, answer.bookmark())
     }
 
     // ------------------------------------------------------------- plumbing

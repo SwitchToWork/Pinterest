@@ -141,7 +141,7 @@ fun PinDetailScreen(
             loading = false
             val aggregated = loaded.aggregatedPinId
             if (aggregated != null) {
-                comments = runCatching { graph.client.comments(aggregated) }.getOrDefault(emptyList())
+                comments = runCatching { graph.client.comments(aggregated, pinId) }.getOrDefault(emptyList())
             }
             // "More to explore": the related modules first; if Pinterest sends none, the pin's
             // own words searched, which is the same kind of result the real app shows under a pin.
@@ -335,7 +335,7 @@ fun PinDetailScreen(
                                                     graph.client.addComment(loaded.id, aggregated, text)
                                                     commentText = ""
                                                     comments =
-                                                        runCatching { graph.client.comments(aggregated) }
+                                                        runCatching { graph.client.comments(aggregated, pinId) }
                                                             .getOrDefault(comments)
                                                 } catch (e: CancellationException) {
             throw e
