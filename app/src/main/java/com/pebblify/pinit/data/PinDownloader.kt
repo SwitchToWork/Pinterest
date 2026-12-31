@@ -160,3 +160,28 @@ private fun record(context: Context, pin: Pin, title: String, uri: Uri, type: St
         title = title,
     )
 }
+
+/**
+ * Saves one specific rendition of a pin — the quality the user picked on the download sheet.
+ * A `.m3u8` playlist is resolved to its backing file first, so any entry can be downloaded.
+ */
+suspend fun downloadFrom(context: Context, pin: Pin, url: String, type: String): DownloadOutcome =
+    withContext(Dispatchers.IO) {
+        val title = pin.title.ifBlank { "pin_${pin.id}" }
+        val stamp = System.currentTimeMillis()
+        try {
+            val bytes =
+                if (url.contains(".m3u8")) resolveHls(url) else fetchBytes(url)
+            if (bytes == null) return@withContext DownloadOutcome(false, "Could not download this pin")
+            if (type == "video") {
+                val uri = saveVideo(context, bytes, "pinit_${stamp}.mp4")
+                if (uri != null) return@withContext record(context, pin, title, uri, "video")
+            } else {
+                val uri = saveImage(context, bytes, "pinit_${stamp}.jpg")
+                if (uri != null) return@withContext record(context, pin, title, uri, "photo")
+            }
+            DownloadOutcome(false, "Could not download this pin")
+        } catch (e: Exception) {
+            DownloadOutcome(false, e.message ?: "Could not download this pin")
+        }
+    }

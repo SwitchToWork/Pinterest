@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.pebblify.pinit.BuildConfig
 import com.pebblify.pinit.ui.pebble.PebbleCard
-import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.pebble.PebbleType
 import com.pebblify.pinit.ui.pebble.pebble
@@ -137,7 +137,7 @@ fun UpdateScreen(onBack: () -> Unit) {
                                 Text(text = release.body, style = PebbleType.body, color = pebble.muted)
                             }
                             Spacer(Modifier.height(12.dp))
-                            PebblePrimaryButton(
+                            PebbleActionButton(
                                 text = "Download on GitHub",
                                 onClick = { uriHandler.openUri(release.url) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -156,7 +156,7 @@ fun UpdateScreen(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(14.dp))
-            PebblePrimaryButton(
+            PebbleActionButton(
                 text = if (checking) "Checking…" else "Check again",
                 onClick = { check() },
                 enabled = !checking,

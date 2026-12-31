@@ -33,6 +33,12 @@ data class Pin(
     val reactions: Int = 0,
     val videoUrl: String? = null,
     val hlsUrl: String? = null,
+    /** Every slide of a multi-image pin, in order; a single-image pin has one. */
+    val images: List<PinImage> = emptyList(),
+    /** The picture sizes Pinterest offers for this pin, largest first. */
+    val qualities: List<PinQuality> = emptyList(),
+    /** The video renditions Pinterest offers, best first. */
+    val videoQualities: List<PinQuality> = emptyList(),
 ) {
     /** Width over height, clamped so a broken image cannot collapse a card. */
     val ratio: Float
@@ -81,6 +87,22 @@ data class Comment(
 /** An image bucket from `images`, with its own pixel size. */
 private data class ImageRef(val url: String, val width: Int, val height: Int)
 
+/** One slide of a pin: the feed-sized picture and the original behind it. */
+data class PinImage(
+    val url: String,
+    val originalUrl: String,
+    val width: Int,
+    val height: Int,
+)
+
+/** One download choice: a size Pinterest offers, with its label and URL. */
+data class PinQuality(
+    val label: String,
+    val url: String,
+    val width: Int = 0,
+    val height: Int = 0,
+)
+
 private val FEED_BUCKETS = listOf("474x", "564x", "736x", "236x", "orig")
 private val DETAIL_BUCKETS = listOf("orig", "736x", "564x", "474x", "236x")
 
@@ -98,7 +120,8 @@ private fun pickImage(images: JsonObject?, buckets: List<String>): ImageRef? {
 fun parsePin(o: JsonObject): Pin? {
     val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null
     val images = o.obj("images")
-    val feed = pickImage(images, FEED_BUCKETS) ?: return null
+    val slides = slidesOf(o)
+    val feed = pickImage(images, FEED_BUCKETS) ?: slides.firstOrNull() ?: return null
     val original = pickImage(images, DETAIL_BUCKETS) ?: feed
     val pinner = o.obj("pinner")
     val aggregated = o.obj("aggregated_pin_data")
@@ -129,7 +152,81 @@ fun parsePin(o: JsonObject): Pin? {
         hlsUrl = videoUrls(o).second,
         liked = (o.int("reaction_by_me") ?: 0) > 0,
         reactions = o.int("total_reaction_count") ?: reactionTotal(o),
+        images = slides,
+        qualities = qualitiesOf(images),
+        videoQualities = videoQualitiesOf(o),
     )
+}
+
+/** Every slide of a pin: a carousel's slots, a story pin's pages, or the one picture. */
+private fun slidesOf(o: JsonObject): List<PinImage> {
+    val out = mutableListOf<PinImage>()
+    val slots = o.obj("carousel_data")?.arr("carousel_slots")
+    if (slots != null) {
+        for (slot in slots) {
+            val images = (slot as? JsonObject)?.obj("images") ?: continue
+            val feed = pickImage(images, FEED_BUCKETS) ?: continue
+            val original = pickImage(images, DETAIL_BUCKETS) ?: feed
+            out.add(PinImage(url = feed.url, originalUrl = original.url, width = feed.width, height = feed.height))
+        }
+    }
+    if (out.isEmpty()) {
+        val pages = o.obj("story_pin_data")?.arr("pages")
+        if (pages != null) {
+            for (page in pages) {
+                val blocks = (page as? JsonObject)?.arr("blocks") ?: continue
+                for (block in blocks) {
+                    val images = (block as? JsonObject)?.obj("image")?.obj("images") ?: continue
+                    val feed = pickImage(images, FEED_BUCKETS) ?: continue
+                    val original = pickImage(images, DETAIL_BUCKETS) ?: feed
+                    out.add(PinImage(url = feed.url, originalUrl = original.url, width = feed.width, height = feed.height))
+                    break
+                }
+            }
+        }
+    }
+    if (out.isEmpty()) {
+        val images = o.obj("images")
+        val feed = pickImage(images, FEED_BUCKETS) ?: return emptyList()
+        val original = pickImage(images, DETAIL_BUCKETS) ?: feed
+        out.add(PinImage(url = feed.url, originalUrl = original.url, width = feed.width, height = feed.height))
+    }
+    return out
+}
+
+/** The picture sizes the `images` map carries, largest first, labelled with their pixel size. */
+private fun qualitiesOf(images: JsonObject?): List<PinQuality> {
+    if (images == null) return emptyList()
+    val out = mutableListOf<PinQuality>()
+    for ((key, value) in images) {
+        val image = value as? JsonObject ?: continue
+        val url = image.str("url")?.takeIf { it.isNotBlank() } ?: continue
+        val width = image.int("width") ?: 0
+        val height = image.int("height") ?: 0
+        val label =
+            when (key) {
+                "orig" -> if (width > 0) "Original · $width × $height" else "Original"
+                else -> if (width > 0) "$width × $height" else key
+            }
+        out.add(PinQuality(label = label, url = url, width = width, height = height))
+    }
+    return out.sortedByDescending { it.width * it.height }
+}
+
+/** The video renditions the `video_list` carries, best first. */
+private fun videoQualitiesOf(o: JsonObject): List<PinQuality> {
+    val list = o.obj("videos")?.obj("video_list") ?: return emptyList()
+    val out = mutableListOf<PinQuality>()
+    for ((key, value) in list) {
+        val entry = value as? JsonObject ?: continue
+        val url = entry.str("url")?.takeIf { it.isNotBlank() } ?: continue
+        if (key.contains("HLS")) continue
+        val width = entry.int("width") ?: 0
+        val height = entry.int("height") ?: 0
+        val label = if (height > 0) "$height" + "p" else key.removePrefix("V_")
+        out.add(PinQuality(label = label, url = url, width = width, height = height))
+    }
+    return out.sortedByDescending { it.height }
 }
 
 fun parseBoard(o: JsonObject): Board? {

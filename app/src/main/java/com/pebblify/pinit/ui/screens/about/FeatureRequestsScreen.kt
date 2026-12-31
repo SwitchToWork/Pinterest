@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.pebblify.pinit.ui.pebble.PebbleCard
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleEmpty
-import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.pebble.PebbleType
 import com.pebblify.pinit.ui.pebble.pebble
@@ -82,7 +82,7 @@ fun FeatureRequestsScreen(onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        PebblePrimaryButton(
+        PebbleActionButton(
             text = "Open a request on GitHub",
             onClick = { uriHandler.openUri("$PINIT_GITHUB/issues/new") },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

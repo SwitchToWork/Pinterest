@@ -6,6 +6,8 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +49,9 @@ import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.data.Comment
 import com.pebblify.pinit.data.Pin
-import com.pebblify.pinit.data.downloadPin
+import com.pebblify.pinit.data.PinQuality
+import com.pebblify.pinit.data.downloadFrom
+import com.pebblify.pinit.ui.components.slides
 import com.pebblify.pinit.ui.components.Avatar
 import com.pebblify.pinit.ui.components.EmptyBox
 import com.pebblify.pinit.ui.components.ErrorBox
@@ -55,7 +61,7 @@ import com.pebblify.pinit.ui.pebble.PebbleCard
 import com.pebblify.pinit.ui.pebble.PebbleDim
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
 import com.pebblify.pinit.ui.pebble.PebblePill
-import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import com.pebblify.pinit.ui.pebble.PebbleRoundButton
 import com.pebblify.pinit.ui.pebble.PebbleSearchField
 import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
@@ -88,6 +94,7 @@ fun PinDetailScreen(
     var commentText by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
+    var showDownload by remember { mutableStateOf(false) }
     var liked by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
 
@@ -129,12 +136,41 @@ fun PinDetailScreen(
                                             .clip(RoundedCornerShape(PebbleDim.card))
                                             .background(pebble.panel),
                                 ) {
-                                    AsyncImage(
-                                        model = loaded.originalUrl,
-                                        contentDescription = loaded.title.ifBlank { "Pin" },
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
+                                    val slides = loaded.slides()
+                                    if (slides.size > 1) {
+                                        val pager = rememberPagerState(pageCount = { slides.size })
+                                        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                                            AsyncImage(
+                                                model = slides[page].originalUrl,
+                                                contentDescription = loaded.title.ifBlank { "Pin" },
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            for (index in slides.indices) {
+                                                val active = index == pager.currentPage
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .size(if (active) 7.dp else 5.dp)
+                                                            .clip(CircleShape)
+                                                            .background(Color.White.copy(alpha = if (active) 1f else 0.55f)),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        AsyncImage(
+                                            model = loaded.originalUrl,
+                                            contentDescription = loaded.title.ifBlank { "Pin" },
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
                                 }
                                 if (loaded.title.isNotBlank()) {
                                     Spacer(Modifier.height(14.dp))
@@ -181,10 +217,10 @@ fun PinDetailScreen(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                PebblePrimaryButton(
+                                PebbleActionButton(
                                     text = "Save",
                                     onClick = { showSave = true },
-                                    icon = PebblifyIcons.Add,
+                                    leading = PebblifyIcons.Add,
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (!loaded.link.isNullOrBlank()) {
@@ -234,12 +270,7 @@ fun PinDetailScreen(
                                 PebbleRoundButton(
                                     icon = PebblifyIcons.Download,
                                     description = "Save to device",
-                                    onClick = {
-                                        scope.launch {
-                                            val outcome = downloadPin(context, loaded)
-                                            Toast.makeText(context, outcome.message, Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
+                                    onClick = { showDownload = true },
                                 )
                                 if (loaded.pinnerUsername == graph.session.username) {
                                     PebbleRoundButton(
@@ -365,6 +396,20 @@ fun PinDetailScreen(
         }
     }
 
+    if (showDownload && pin != null) {
+        DownloadSheet(
+            pin = pin!!,
+            onDismiss = { showDownload = false },
+            onPick = { quality, type ->
+                showDownload = false
+                scope.launch {
+                    val outcome = downloadFrom(context, pin!!, quality.url, type)
+                    Toast.makeText(context, outcome.message, Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
+    }
+
     if (showSave) {
         SaveSheet(
             graph = graph,
@@ -486,6 +531,58 @@ private fun SaveSheet(
             }
             if (error != null && boards.isEmpty()) {
                 EmptyBox(title = "No boards", message = "Create a board on Pinterest and it shows up here.")
+            }
+        }
+    }
+}
+
+/** The quality picker: every picture size and every video rendition Pinterest offers for the pin. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DownloadSheet(
+    pin: Pin,
+    onDismiss: () -> Unit,
+    onPick: (PinQuality, String) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = pebble.card) {
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            PebbleSheetHeader(
+                title = "Save to device",
+                subtitle = "Pick a quality",
+                onClose = onDismiss,
+            )
+            val videos = pin.videoQualities
+            val images = pin.qualities.ifEmpty { listOf(PinQuality("Original", pin.originalUrl)) }
+            if (videos.isNotEmpty()) {
+                PebbleSectionLabel(text = "Video", modifier = Modifier.padding(horizontal = 16.dp))
+                for (quality in videos) {
+                    PebbleNavRow(
+                        title = quality.label,
+                        subtitle = "MP4 · ${quality.width} × ${quality.height}",
+                        icon = PebblifyIcons.Videocam,
+                        onClick = { onPick(quality, "video") },
+                    )
+                }
+                if (!pin.hlsUrl.isNullOrBlank()) {
+                    PebbleNavRow(
+                        title = "Stream (HLS)",
+                        subtitle = "Saved as MP4",
+                        icon = PebblifyIcons.Videocam,
+                        onClick = { onPick(PinQuality("Stream", pin.hlsUrl.orEmpty()), "video") },
+                    )
+                }
+            }
+            PebbleSectionLabel(
+                text = if (videos.isEmpty()) "Image" else "Image (the pin's picture)",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = if (videos.isEmpty()) 0.dp else 8.dp),
+            )
+            for (quality in images) {
+                PebbleNavRow(
+                    title = quality.label,
+                    subtitle = "JPEG",
+                    icon = PebblifyIcons.Image,
+                    onClick = { onPick(quality, "photo") },
+                )
             }
         }
     }

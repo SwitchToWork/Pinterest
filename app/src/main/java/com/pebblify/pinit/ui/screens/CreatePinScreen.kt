@@ -26,7 +26,7 @@ import com.pebblify.pinit.PinitGraph
 import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.ui.components.LoadingBox
 import com.pebblify.pinit.ui.pebble.PebbleNavRow
-import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import com.pebblify.pinit.ui.pebble.PebbleSearchField
 import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
 import com.pebblify.pinit.ui.pebble.PebbleTopAppBar
@@ -134,7 +134,7 @@ fun CreatePinScreen(graph: PinitGraph) {
             }
 
             Spacer(Modifier.height(16.dp))
-            PebblePrimaryButton(
+            PebbleActionButton(
                 text = if (posting) "Pinning…" else "Pin it",
                 enabled = !posting && imageUrl.isNotBlank() && boardId.isNotBlank(),
                 onClick = {

@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.pebblify.pinit.ui.pebble.PebbleCard
 import com.pebblify.pinit.ui.pebble.PebblePill
-import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import com.pebblify.pinit.ui.pebble.PebbleRoundButton
 import com.pebblify.pinit.ui.pebble.PebbleSectionLabel
 import com.pebblify.pinit.ui.pebble.PebbleSheetHeader
@@ -243,7 +243,7 @@ private fun PersonSheet(member: JSONObject, hof: HallOfFame, onDismiss: () -> Un
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                PebblePrimaryButton(text = "Close", onClick = onDismiss)
+                PebbleActionButton(text = "Close", onClick = onDismiss)
             }
         }
     }

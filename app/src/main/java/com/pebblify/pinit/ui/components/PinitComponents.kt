@@ -3,6 +3,8 @@ package com.pebblify.pinit.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +23,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import com.pebblify.pinit.ui.components.shared.PebbleLoadingIndicator
+import com.pebblify.pinit.ui.components.shared.PebbleSpinner
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.pebblify.pinit.data.Board
 import com.pebblify.pinit.data.Pin
+import com.pebblify.pinit.data.PinImage
 import com.pebblify.pinit.data.User
 import com.pebblify.pinit.ui.FeedState
 import com.pebblify.pinit.ui.pebble.PebbleCard
@@ -53,6 +57,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val slides = pin.slides()
     Column(
         modifier =
             modifier
@@ -71,12 +76,41 @@ fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
                     .clip(RoundedCornerShape(PebbleDim.tile))
                     .background(pebble.panel),
         ) {
-            AsyncImage(
-                model = pin.imageUrl,
-                contentDescription = pin.title.ifBlank { "Pin" },
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (slides.size > 1) {
+                // A multi-image pin: swipe across its slides, with Pinterest's dots under it.
+                val pager = rememberPagerState(pageCount = { slides.size })
+                HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                    AsyncImage(
+                        model = slides[page].url,
+                        contentDescription = pin.title.ifBlank { "Pin" },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Row(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (index in slides.indices) {
+                        val active = index == pager.currentPage
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(if (active) 7.dp else 5.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = if (active) 1f else 0.55f)),
+                        )
+                    }
+                }
+            } else {
+                AsyncImage(
+                    model = pin.imageUrl,
+                    contentDescription = pin.title.ifBlank { "Pin" },
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         Column(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)) {
             if (pin.title.isNotBlank()) {
@@ -103,6 +137,10 @@ fun PinCard(pin: Pin, onClick: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Every slide of a pin, with the one picture as the fallback for a pin parsed before carousels. */
+fun Pin.slides(): List<PinImage> =
+    if (images.isNotEmpty()) images else listOf(PinImage(imageUrl, originalUrl, width, height))
 
 /** The two-column staggered grid every pin feed wears. */
 @Composable
@@ -236,7 +274,7 @@ fun Avatar(url: String?, name: String, size: Dp = 40.dp) {
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = pebble.accent)
+        PebbleLoadingIndicator(modifier = modifier)
     }
 }
 
@@ -275,11 +313,7 @@ fun FeedFooter(state: FeedState<*>, scope: CoroutineScope) {
             }
             else -> {
                 LaunchedEffect(state.items.size) { state.loadMore() }
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                    color = pebble.accent,
-                )
+                PebbleSpinner(modifier = Modifier.size(24.dp))
             }
         }
     }

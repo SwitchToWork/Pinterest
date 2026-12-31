@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import com.pebblify.pinit.ui.components.shared.PebbleSpinner
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pebblify.pinit.PinitGraph
-import com.pebblify.pinit.ui.pebble.PebblePrimaryButton
+import com.pebblify.pinit.ui.components.shared.PebbleActionButton
 import com.pebblify.pinit.ui.pebble.PebbleTopBar
 import com.pebblify.pinit.ui.pebble.PebbleType
 import com.pebblify.pinit.ui.pebble.pebble
@@ -156,7 +156,7 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
                     modifier = Modifier.fillMaxSize().background(pebble.bg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = pebble.accent)
+                    PebbleSpinner()
                 }
             }
         }
@@ -167,7 +167,7 @@ fun LoginScreen(graph: PinitGraph, onSignedIn: () -> Unit) {
                     .background(pebble.card)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            PebblePrimaryButton(
+            PebbleActionButton(
                 text = "Continue with this session",
                 onClick = { useSession(webView, report = true) },
                 enabled = !working,

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.AlertDialog
+import com.pebblify.pinit.ui.components.shared.PebbleAlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -113,9 +113,8 @@ fun SavedScreen(
     }
 
     if (showCreate) {
-        AlertDialog(
+        PebbleAlertDialog(
             onDismissRequest = { showCreate = false },
-            containerColor = pebble.card,
             title = { Text(text = "New board", style = PebbleType.sheetTitle, color = pebble.ink) },
             text = {
                 OutlinedTextField(
@@ -254,9 +253,8 @@ fun BoardScreen(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        PebbleAlertDialog(
             onDismissRequest = { confirmDelete = false },
-            containerColor = pebble.card,
             title = { Text(text = "Delete this board?", style = PebbleType.sheetTitle, color = pebble.ink) },
             text = {
                 Text(
