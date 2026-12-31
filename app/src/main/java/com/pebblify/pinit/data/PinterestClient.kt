@@ -453,22 +453,48 @@ class PinterestClient(private val session: PinitSession) {
         email: String? = null,
         profileImageUrl: String? = null,
     ): UserSettings {
-        val options =
+        // Pinterest's settings form posts the whole object, not the changed fields: a partial one
+        // comes back HTTP 400. So the current settings are read first and the changes laid over
+        // them, in the shape php-pinterest-bot's profile form sends (locale and account type
+        // included, the picture under `profile_image`).
+        val current = runCatching { userSettings() }.getOrNull()
+        fun payload(withEmail: Boolean, withPhoto: Boolean) =
             buildJsonObject {
-                if (firstName != null) put("first_name", firstName)
-                if (lastName != null) put("last_name", lastName)
-                if (username != null) put("username", username)
-                if (about != null) put("about", about)
-                if (location != null) put("location", location)
-                if (website != null) put("website_url", website)
-                if (excludeFromSearch != null) put("exclude_from_search", excludeFromSearch)
-                if (email != null) put("email", email)
-                if (profileImageUrl != null) put("profile_image_url", profileImageUrl)
+                put("first_name", firstName ?: current?.firstName.orEmpty())
+                put("last_name", lastName ?: current?.lastName.orEmpty())
+                put("username", username ?: current?.username.orEmpty())
+                put("about", about ?: current?.about.orEmpty())
+                put("location", location ?: current?.location.orEmpty())
+                put("website_url", website ?: current?.website.orEmpty())
+                put("locale", current?.locale.orEmpty())
+                put("account_type", current?.accountType.orEmpty())
+                put("exclude_from_search", excludeFromSearch ?: current?.excludeFromSearch ?: false)
+                if (withEmail && email != null) put("email", email)
+                if (withPhoto && profileImageUrl != null) put("profile_image", profileImageUrl)
             }
-        val response = resource("UserSettingsResource", "update", options, "/settings/profile/", post = true)
-        val data = response["data"] as? JsonObject
-            ?: throw PinitException("Pinterest did not confirm the change")
-        return parseUserSettings(data)
+
+        val attempts =
+            buildList {
+                add(payload(withEmail = email != null, withPhoto = profileImageUrl != null))
+                if (email != null || profileImageUrl != null) {
+                    // The email and the picture are the two fields Pinterest may refuse on their
+                    // own; the rest of the edit still goes through without them.
+                    add(payload(withEmail = false, withPhoto = profileImageUrl != null))
+                    add(payload(withEmail = false, withPhoto = false))
+                }
+            }
+        var lastError: Exception? = null
+        for (options in attempts) {
+            try {
+                val response = resource("UserSettingsResource", "update", options, "/settings/profile/", post = true)
+                val data = response["data"] as? JsonObject
+                    ?: throw PinitException("Pinterest did not confirm the change")
+                return parseUserSettings(data)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: PinitException("Pinterest refused the change")
     }
 
     // ---------------------------------------------------------------- users
