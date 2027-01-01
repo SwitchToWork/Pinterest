@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import androidx.compose.animation.core.spring
 import com.pebblify.pinit.ui.components.layout.navigation.PebbleMotionFloatingNavBar
 import com.pebblify.pinit.ui.SharedIntoPinit
 import com.pebblify.pinit.ui.components.SignInPrompt
@@ -99,9 +100,9 @@ fun MainScaffold(graph: PinitGraph, navController: NavController) {
     val hideDistance = with(LocalDensity.current) { 110.dp.toPx() }
     val barOffset by animateFloatAsState(
         targetValue = if (navScroll.hidden) hideDistance else 0f,
-        // The bar coming and going is the app's Bars curve, so it obeys the motion-speed setting
-        // and lands like every other bar in the app instead of on a spring of its own.
-        animationSpec = PinitMotion.Header,
+        // The bar's own damped spring: the Bars curve overshoots, and on a bar that follows the
+        // scroll that overshoot read as jitter every time the direction changed.
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
         label = "navBarHide",
     )
     // A tab change always brings the bar back.
