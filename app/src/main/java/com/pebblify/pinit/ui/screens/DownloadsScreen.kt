@@ -1,5 +1,10 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.components.CreativePinCard
+import com.pebblify.pinit.ui.PinViewStyle
+import com.pebblify.pinit.PinitGraph
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import com.pebblify.pinit.ui.pebble.LocalNavClearance
 import android.content.Intent
 import android.net.Uri
@@ -46,9 +51,10 @@ import java.util.Locale
 
 /** Pins saved to the phone: photos in Pictures/Pinit, videos in Movies/Pinit. */
 @Composable
-fun DownloadsScreen(onBack: () -> Unit) {
+fun DownloadsScreen(onBack: () -> Unit, graph: PinitGraph? = null) {
     val context = LocalContext.current
     var items by remember { mutableStateOf(DownloadStore.list(context)) }
+    val creative = graph?.pinView == PinViewStyle.CREATIVE
 
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopBar(title = "Downloads", onBack = onBack)
@@ -57,6 +63,53 @@ fun DownloadsScreen(onBack: () -> Unit) {
                 title = "Nothing downloaded yet",
                 message = "Tap the download button on a pin and its photo or video lands in your phone's gallery.",
             )
+        } else if (creative) {
+            // Creative view: the saved pictures as sticky-note cards, the way every other pin list
+            // in the app draws them.
+            androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
+                columns = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp + LocalNavClearance.current),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                verticalItemSpacing = 10.dp,
+            ) {
+                androidx.compose.foundation.lazy.staggeredgrid.items(items, key = { it.uri }) { item ->
+                    CreativePinCard(
+                        pin =
+                            Pin(
+                                id = item.id.ifBlank { item.uri },
+                                title = item.title,
+                                description = "",
+                                imageUrl = item.uri,
+                                originalUrl = item.uri,
+                                width = 0,
+                                height = 0,
+                                link = null,
+                                color = null,
+                                pinnerName = "",
+                                pinnerUsername = "",
+                                pinnerAvatar = null,
+                                boardName = null,
+                                saves = 0,
+                                comments = 0,
+                                aggregatedPinId = null,
+                                isVideo = item.type == "video",
+                            ),
+                        onClick = {
+                            val mime = if (item.type == "video") "video/mp4" else "image/jpeg"
+                            val intent =
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(Uri.parse(item.uri), mime)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            runCatching { context.startActivity(intent) }
+                        },
+                        onSave = {
+                            DownloadStore.remove(context, item.uri)
+                            items = DownloadStore.list(context)
+                        },
+                    )
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -98,8 +151,10 @@ private fun MediaRow(item: SavedMedia, onOpen: () -> Unit, onDelete: () -> Unit)
                 .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The saved picture itself, read from the file it was written to; the glyph is only the
+        // fallback for a video or a file Coil cannot open.
         Box(
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(PebbleDim.tile)).background(pebble.soft),
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(PebbleDim.tile)).background(pebble.soft),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -107,6 +162,14 @@ private fun MediaRow(item: SavedMedia, onOpen: () -> Unit, onDelete: () -> Unit)
                 contentDescription = null,
                 tint = pebble.accentDeep,
             )
+            if (item.type != "video") {
+                AsyncImage(
+                    model = item.uri,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {

@@ -1047,33 +1047,53 @@ class PinterestClient(private val session: PinitSession) {
         return Page(pinsFrom(response["data"]), response.bookmark())
     }
 
+    /**
+     * Reads a people list page by page. Pinterest answers one page at a time and hands a cursor
+     * back in the echoed options; a single page is why a profile could say four following while
+     * the list showed two.
+     */
+    private suspend fun pagedUsers(
+        name: String,
+        source: String,
+        extra: JsonObjectBuilder.() -> Unit,
+    ): List<User> {
+        val out = LinkedHashMap<String, User>()
+        var cursor: String? = null
+        var pages = 0
+        while (pages < 12) {
+            val options =
+                buildJsonObject {
+                    put("isPrefetch", false)
+                    put("page_size", 50)
+                    // A one-element array, as the web client sends: an empty one is refused.
+                    put("bookmarks", buildJsonArray { add(JsonPrimitive(cursor ?: "")) })
+                    extra()
+                }
+            val response = resource(name, "get", options, source)
+            val page = usersFrom(response["data"])
+            page.forEach { out[it.username.ifBlank { it.id }] = it }
+            val next = response.bookmark()
+            if (next.isNullOrBlank() || page.isEmpty()) break
+            cursor = next
+            pages += 1
+        }
+        return out.values.toList()
+    }
+
     suspend fun followers(username: String): List<User> {
-        // Pinterest's followers resource has answered 404 to every shape but one: the numeric user
-        // id, not the handle. The id is read from the profile first, and the username shapes stay
-        // as the fallback for the day it takes them again.
-        fun optionsWith(key: String, value: String) =
-            buildJsonObject {
-                put("isPrefetch", false)
-                put("hide_find_friends_rep", true)
-                put(key, value)
-                put("page_size", 50)
-                // Pinterest always sends a one-element array here (the cursor, null on page one);
-                // an empty array is refused.
-                put("bookmarks", buildJsonArray { add(JsonPrimitive("")) })
-            }
-        val attempts = mutableListOf<Pair<JsonObject, String>>()
         val id = runCatching { user(username).id }.getOrNull()
         // The shape the web client is known to send comes first; the numeric id shapes follow.
-        attempts += optionsWith("username", username) to "/$username/_followers/"
-        attempts += optionsWith("username", username) to "/$username/followers/"
-        if (!id.isNullOrBlank()) {
-            attempts += optionsWith("user_id", id) to "/$username/_followers/"
-        }
+        val attempts = mutableListOf<Pair<String, Pair<String, String>>>()
+        attempts += "/$username/_followers/" to ("username" to username)
+        attempts += "/$username/followers/" to ("username" to username)
+        if (!id.isNullOrBlank()) attempts += "/$username/_followers/" to ("user_id" to id)
         var lastError: Exception? = null
-        for ((options, source) in attempts) {
+        for ((source, keyValue) in attempts) {
             try {
-                val response = resource("UserFollowersResource", "get", options, source)
-                return usersFrom(response["data"])
+                return pagedUsers("UserFollowersResource", source) {
+                    put("hide_find_friends_rep", true)
+                    put(keyValue.first, keyValue.second)
+                }
             } catch (e: Exception) {
                 lastError = e
             }
@@ -1101,20 +1121,13 @@ class PinterestClient(private val session: PinitSession) {
     }
 
     suspend fun following(username: String): List<User> {
-        val options =
-            buildJsonObject {
-                put("isPrefetch", false)
-                put("hide_find_friends_rep", false)
-                put("username", username)
-                put("page_size", 50)
-                // A one-element array, as the followers call sends: an empty one is refused.
-                put("bookmarks", buildJsonArray { add(JsonPrimitive("")) })
-            }
         var lastError: Exception? = null
         for (source in listOf("/$username/_following/", "/$username/following/")) {
             try {
-                val response = resource("UserFollowingResource", "get", options, source)
-                return usersFrom(response["data"])
+                return pagedUsers("UserFollowingResource", source) {
+                    put("hide_find_friends_rep", false)
+                    put("username", username)
+                }
             } catch (e: Exception) {
                 lastError = e
             }

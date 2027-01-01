@@ -319,7 +319,7 @@ fun PinitApp() {
                     }
                 }
                 composable(Routes.DOWNLOADS) {
-                    PebblePage { DownloadsScreen(onBack = { navController.popBackStack() }) 
+                    PebblePage { DownloadsScreen(onBack = { navController.popBackStack() }, graph = graph) 
                     }
                 }
                 composable(Routes.APPEARANCE) {

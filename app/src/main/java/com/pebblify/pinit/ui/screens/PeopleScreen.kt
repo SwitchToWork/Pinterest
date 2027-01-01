@@ -1,5 +1,6 @@
 package com.pebblify.pinit.ui.screens
 
+import com.pebblify.pinit.ui.pebble.PebbleSegmented
 import kotlinx.coroutines.CancellationException
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +42,8 @@ fun PeopleScreen(
     onOpenUser: (String) -> Unit,
 ) {
     var users by remember { mutableStateOf(listOf<User>()) }
+    // Both lists are one tap apart: the switch swaps Followers and Following on this page.
+    var showFollowers by remember(followers) { mutableStateOf(followers) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
@@ -49,14 +52,14 @@ fun PeopleScreen(
     // Whose Follow button is on, by username: a list has no other way to know who is followed.
     val followed = remember { mutableStateMapOf<String, Boolean>() }
 
-    LaunchedEffect(username, followers, reload) {
+    LaunchedEffect(username, showFollowers, reload) {
         loading = true
         error = null
         try {
-            users = if (followers) graph.client.followers(username) else graph.client.following(username)
+            users = if (showFollowers) graph.client.followers(username) else graph.client.following(username)
             // A following list starts with everyone followed; a followers list starts unknown, so
             // each row offers Follow until it is tapped.
-            users.forEach { followed[it.username] = !followers }
+            users.forEach { followed[it.username] = !showFollowers }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -66,12 +69,18 @@ fun PeopleScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PebbleTopBar(title = if (followers) "Followers" else "Following", onBack = onBack)
+        PebbleTopBar(title = if (showFollowers) "Followers" else "Following", onBack = onBack)
+        PebbleSegmented(
+            options = listOf("Followers", "Following"),
+            selected = if (showFollowers) 0 else 1,
+            onSelect = { showFollowers = it == 0 },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
         when {
             loading && users.isEmpty() -> LoadingBox()
             users.isEmpty() && error != null -> ErrorBox(error.orEmpty(), { reload += 1 })
             users.isEmpty() -> EmptyBox(
-                title = if (followers) "No followers yet" else "Not following anyone",
+                title = if (showFollowers) "No followers yet" else "Not following anyone",
                 message = "People appear here once the account follows or is followed.",
             )
             else -> {
