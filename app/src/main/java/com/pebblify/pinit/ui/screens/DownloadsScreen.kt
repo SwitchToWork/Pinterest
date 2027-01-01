@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pebblify.pinit.data.Pin
 import com.pebblify.pinit.data.DownloadStore
 import com.pebblify.pinit.data.SavedMedia
 import com.pebblify.pinit.ui.components.EmptyBox
@@ -74,7 +75,7 @@ fun DownloadsScreen(onBack: () -> Unit, graph: PinitGraph? = null) {
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                 verticalItemSpacing = 10.dp,
             ) {
-                androidx.compose.foundation.lazy.staggeredgrid.items(items, key = { it.uri }) { item ->
+                items(items, key = { it.uri }) { item ->
                     CreativePinCard(
                         pin =
                             Pin(
