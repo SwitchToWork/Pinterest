@@ -623,9 +623,20 @@ class PinterestClient(private val session: PinitSession) {
      * it embeds both numbers in its JSON.
      */
     private suspend fun User.withCounts(username: String): User {
-        if (followers > 0 || following > 0) return this
-        val counts = profileCounts(username) ?: return this
-        return copy(followers = counts.first, following = counts.second)
+        var f = followers
+        var g = following
+        // The list itself is the truth when it can be read: a page's JSON carries the counts of
+        // every user on it, so the first number found need not be this profile's.
+        if (g == 0) {
+            runCatching { following(username).size }.getOrNull()?.let { if (it > 0) g = it }
+        }
+        if (f == 0 || g == 0) {
+            profileCounts(username)?.let { (pf, pg) ->
+                if (f == 0) f = pf
+                if (g == 0) g = pg
+            }
+        }
+        return if (f == followers && g == following) this else copy(followers = f, following = g)
     }
 
     /** Follower and following counts from the public profile page's embedded JSON. */
@@ -642,8 +653,12 @@ class PinterestClient(private val session: PinitSession) {
                 http.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@use null
                     val html = response.body?.string().orEmpty()
-                    val followers = Regex("\"follower_count\":\\s*(\\d+)").find(html)?.groupValues?.get(1)?.toIntOrNull()
-                    val following = Regex("\"following_count\":\\s*(\\d+)").find(html)?.groupValues?.get(1)?.toIntOrNull()
+                    // The page embeds every user it shows, so the counts are read from the window
+                    // around this profile's own handle instead of the first pair in the document.
+                    val at = html.indexOf("\"username\":\"$username\"")
+                    val window = if (at >= 0) html.substring(at, (at + 4000).coerceAtMost(html.length)) else html
+                    val followers = Regex("\"follower_count\":\\s*(\\d+)").find(window)?.groupValues?.get(1)?.toIntOrNull()
+                    val following = Regex("\"following_count\":\\s*(\\d+)").find(window)?.groupValues?.get(1)?.toIntOrNull()
                     if (followers == null && following == null) null else (followers ?: 0) to (following ?: 0)
                 }
             }.getOrNull()

@@ -166,7 +166,9 @@ private fun MediaRow(item: SavedMedia, onOpen: () -> Unit, onDelete: () -> Unit)
             )
             if (item.type != "video") {
                 AsyncImage(
-                    model = item.uri,
+                    // The MediaStore content URI itself: the file was written by this app, so it
+                    // can be read back without any storage permission.
+                    model = Uri.parse(item.uri),
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
