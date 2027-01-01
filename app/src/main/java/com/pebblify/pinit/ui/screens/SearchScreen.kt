@@ -124,6 +124,13 @@ fun SearchScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         PebbleTopAppBar(title = "Search")
+        PebbleSearchField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            placeholder = "Search pins, boards, people",
+            onSubmit = { submit() },
+        )
         PebbleSegmented(
             options = SEARCH_TABS,
             selected = tab,
@@ -309,15 +316,6 @@ fun SearchScreen(
             }
         }
 
-        // The search field sits at the foot of the page, in thumb reach, above the navigation
-        // bar — the way PebbleTube's search does it.
-        PebbleSearchField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp + LocalNavClearance.current),
-            placeholder = "Search pins, boards, people",
-            onSubmit = { submit() },
-        )
     }
 }
 
@@ -338,7 +336,7 @@ private fun PinResults(
                 pins = state.items,
                 onOpen = onOpenPin,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp + LocalNavClearance.current),
                 footer = { FeedFooter(state = state, scope = scope) },
             )
         }
